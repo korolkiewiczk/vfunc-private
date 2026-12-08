@@ -1,0 +1,161 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "windows-x86-release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-x86-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "toolchainFile": "${sourceDir}/tooling/remake/windows-x86.cmake"
+    },
+    {
+      "name": "windows-x86-debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-x86-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      },
+      "toolchainFile": "${sourceDir}/tooling/remake/windows-x86.cmake"
+    },
+    {
+      "name": "windows-x64-release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-x64-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "toolchainFile": "${sourceDir}/tooling/remake/windows-x64.cmake"
+    },
+    {
+      "name": "windows-x64-debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-x64-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      },
+      "toolchainFile": "${sourceDir}/tooling/remake/windows-x64.cmake"
+    },
+    {
+      "name": "dos32-release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/dos32-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS": "-march=i386 -mtune=i486",
+        "CMAKE_CXX_FLAGS": "-march=i386 -mtune=i486"
+      },
+      "toolchainFile": "${sourceDir}/dependencies/sdl/build-scripts/i586-pc-msdosdjgpp.cmake"
+    },
+    {
+      "name": "web-release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/web-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "SDL_PTHREADS": "OFF"
+      },
+      "toolchainFile": "${sourceDir}/dependencies/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+    },
+    {
+      "name": "web-debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/web-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SDL_PTHREADS": "OFF"
+      },
+      "toolchainFile": "${sourceDir}/dependencies/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+    },
+    {
+      "name": "core-release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/core-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "VFUNC_APP": "OFF"
+      },
+      "toolchainFile": "${sourceDir}/tooling/remake/windows-x64.cmake"
+    },
+    {
+      "name": "core-debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/core-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "VFUNC_APP": "OFF"
+      },
+      "toolchainFile": "${sourceDir}/tooling/remake/windows-x64.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-x86-release",
+      "configurePreset": "windows-x86-release",
+      "targets": [
+        "vfunc"
+      ]
+    },
+    {
+      "name": "windows-x86-debug",
+      "configurePreset": "windows-x86-debug",
+      "targets": [
+        "vfunc"
+      ]
+    },
+    {
+      "name": "windows-x64-release",
+      "configurePreset": "windows-x64-release",
+      "targets": [
+        "vfunc"
+      ]
+    },
+    {
+      "name": "windows-x64-debug",
+      "configurePreset": "windows-x64-debug",
+      "targets": [
+        "vfunc"
+      ]
+    },
+    {
+      "name": "dos32-release",
+      "configurePreset": "dos32-release",
+      "targets": [
+        "vfunc"
+      ]
+    },
+    {
+      "name": "web-release",
+      "configurePreset": "web-release",
+      "targets": [
+        "vfunc"
+      ]
+    },
+    {
+      "name": "web-debug",
+      "configurePreset": "web-debug",
+      "targets": [
+        "vfunc"
+      ]
+    },
+    {
+      "name": "core-release",
+      "configurePreset": "core-release",
+      "targets": [
+        "coretest",
+        "rendertest",
+        "randomtest"
+      ]
+    },
+    {
+      "name": "core-debug",
+      "configurePreset": "core-debug",
+      "targets": [
+        "coretest",
+        "rendertest",
+        "randomtest"
+      ]
+    }
+  ]
+}

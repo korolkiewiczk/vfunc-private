@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "standardVersion": 1,
+  "id": "vfunc",
+  "title": "VFUNC: Phase Runner",
+  "target": "vfunc",
+  "executable": "VFUNC.exe",
+  "sourceDirectory": ".",
+  "assets": [
+    {
+      "source": "assets/TUNNEL.TXT",
+      "destination": "TUNNEL.TXT"
+    },
+    {
+      "source": "NOTICE.txt",
+      "destination": "NOTICE.TXT"
+    },
+    {
+      "source": "assets/ELLIPSE.TXT",
+      "destination": "ELLIPSE.TXT"
+    },
+    {
+      "source": "assets/SQUARE.TXT",
+      "destination": "SQUARE.TXT"
+    },
+    {
+      "source": "assets/IRIS.TXT",
+      "destination": "IRIS.TXT"
+    },
+    {
+      "source": "assets/HELIX.TXT",
+      "destination": "HELIX.TXT"
+    },
+    {
+      "source": "assets/SERPENT.TXT",
+      "destination": "SERPENT.TXT"
+    },
+    {
+      "source": "assets/CRYSTAL.TXT",
+      "destination": "CRYSTAL.TXT"
+    },
+    {
+      "source": "assets/KNOT.TXT",
+      "destination": "KNOT.TXT"
+    },
+    {
+      "source": "assets/TRIANGLE.TXT",
+      "destination": "TRIANGLE.TXT"
+    },
+    {
+      "source": "assets/PENTAGON.TXT",
+      "destination": "PENTAGON.TXT"
+    },
+    {
+      "source": "assets/LAME.TXT",
+      "destination": "LAME.TXT"
+    },
+    {
+      "source": "assets/HEXAGON.TXT",
+      "destination": "HEXAGON.TXT"
+    },
+    {
+      "source": "assets/DIAMOND.TXT",
+      "destination": "DIAMOND.TXT"
+    },
+    {
+      "source": "assets/CASSINI.TXT",
+      "destination": "CASSINI.TXT"
+    },
+    {
+      "source": "assets/SQUIRCLE.TXT",
+      "destination": "SQUIRCLE.TXT"
+    },
+    {
+      "source": "assets/TREFOIL.TXT",
+      "destination": "TREFOIL.TXT"
+    },
+    {
+      "source": "assets/OCTAGON.TXT",
+      "destination": "OCTAGON.TXT"
+    },
+    {
+      "source": "assets/ASTROID.TXT",
+      "destination": "ASTROID.TXT"
+    },
+    {
+      "source": "assets/PETAL5.TXT",
+      "destination": "PETAL5.TXT"
+    },
+    {
+      "source": "assets/ROSE6.TXT",
+      "destination": "ROSE6.TXT"
+    },
+    {
+      "source": "assets/LISSA.TXT",
+      "destination": "LISSA.TXT"
+    },
+    {
+      "source": "assets/GEAR.TXT",
+      "destination": "GEAR.TXT"
+    },
+    {
+      "source": "assets/FLUTED.TXT",
+      "destination": "FLUTED.TXT"
+    },
+    {
+      "source": "assets/POLY12.TXT",
+      "destination": "POLY12.TXT"
+    },
+    {
+      "source": "assets/STAR7.TXT",
+      "destination": "STAR7.TXT"
+    },
+    {
+      "source": "assets/BELLOWS.TXT",
+      "destination": "BELLOWS.TXT"
+    },
+    {
+      "source": "assets/ROSE8.TXT",
+      "destination": "ROSE8.TXT"
+    },
+    {
+      "source": "assets/FOURIER.TXT",
+      "destination": "FOURIER.TXT"
+    },
+    {
+      "source": "assets/SUPER.TXT",
+      "destination": "SUPER.TXT"
+    },
+    {
+      "source": "assets/FINAL.TXT",
+      "destination": "FINAL.TXT"
+    }
+  ],
+  "windowsX86Minimum": "Windows XP SP3, SSE2 (runtime unverified)",
+  "windowsX64Minimum": "Windows 10 x64",
+  "webPort": 8004
+}

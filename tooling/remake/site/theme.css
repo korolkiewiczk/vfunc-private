@@ -1,0 +1,76 @@
+[hidden]{display:none!important}
+
+  :root {
+    color-scheme: dark;
+    --bg: #0b0612;
+    --bg2: #130a22;
+    --primary: #9d4edd;
+    --primary-2: #7c3aed;
+    --accent: #e879f9;
+    --text: #f3e8ff;
+    --muted: #c4b5fd;
+    --card: #140e23;
+    --ok: #a7f3d0;
+    --line: rgba(157,78,221,.25);
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --radius: 18px;
+    font: 16px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    background: var(--bg);
+    color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; text-align: center;
+    background: radial-gradient(1200px 800px at 70% -10%, #1a0f2f 0%, #0b0612 60%, #07040d 100%);
+  }
+  main { max-width: none; margin: auto; padding: 16px; }
+  #player { width: calc(var(--game-width, 960px) + 2px); max-width: 100%; margin: auto; background: #000; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow), 0 0 24px rgba(124,58,237,.15); }
+  #stage { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; background: #000; image-rendering: pixelated; touch-action: none; }
+  #fullscreen-status { margin: 4px; color: var(--muted); font-size: .9rem; }
+  #fullscreen-status:empty { display: none; }
+  #player:fullscreen { width: 100%; height: 100%; display: flex; flex-direction: column; border: 0; border-radius: 0; }
+  #player:fullscreen #stage { flex: 1; min-height: 0; aspect-ratio: auto; }
+  button { font: inherit; padding: 8px 20px; margin: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(232,121,249,.08); color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { background: rgba(157,78,221,.18); border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  #start { background: linear-gradient(90deg, var(--primary), var(--accent)); color: #12081d; border: none; border-radius: 12px; padding: 10px 24px; font-weight: 800; box-shadow: 0 0 20px rgba(157,78,221,.55); }
+  #start:hover:not(:disabled) { background: linear-gradient(90deg, var(--primary), var(--accent)); filter: brightness(1.05); }
+  #status { min-height: 1.5em; color: var(--muted); }
+  .desktop-controls, .touch-controls { color: var(--muted); font-size: .9rem; }
+  .touch-controls { display: none; }
+  h1 { color: var(--text); font-size: clamp(22px, 2.2vw + 12px, 36px); font-weight: 800; line-height: 1.2; letter-spacing: .04em; text-shadow: 0 0 18px rgba(157,78,221,.35); }
+  .resources { margin: 40px 0 24px; text-align: left; border-top: 1px solid var(--line); padding-top: 24px; }
+  .resources h2 { position: relative; margin: 0 0 20px; color: var(--text); font-size: clamp(18px, 1.2vw + 14px, 26px); }
+  .resources h2::after { content: ""; position: absolute; left: 0; bottom: -8px; width: 160px; height: 2px; background: linear-gradient(90deg, var(--primary), transparent); box-shadow: 0 0 10px rgba(157,78,221,.7); }
+  .resources > p { max-width: 72ch; line-height: 1.7; color: var(--muted); }
+  .downloads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 24px; }
+  .download { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(180deg, rgba(20,14,35,.85), rgba(20,14,35,.6)); box-shadow: var(--shadow); text-decoration: none; color: var(--text); }
+  .download:hover { border-color: rgba(232,121,249,.65); background: linear-gradient(180deg, rgba(32,18,52,.95), rgba(20,14,35,.8)); }
+  .download:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .download h3 { margin: 0; color: var(--text); font-size: 1.1rem; }
+  .download p { margin: 0; color: var(--muted); line-height: 1.6; }
+  .download .download-label { margin-top: auto; padding-top: 10px; color: var(--ok); font-weight: 700; }
+  .download:hover .download-label { text-decoration: underline; }
+  .file-size { color: var(--muted); font-size: .85rem; font-weight: 400; }
+  .credits { margin-top: 24px; font-size: .85rem; color: var(--muted); line-height: 1.6; }
+  @media (max-width: 560px) {
+    .downloads { grid-template-columns: 1fr; }
+    .download { padding: 18px; }
+    .resources { margin-top: 28px; }
+  }
+  @media (pointer: coarse) {
+    .desktop-controls { display: none; }
+    .touch-controls { display: block; }
+  }
+
+
+.download a { color: var(--ok); }
+.download-links { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+
+.resources, main > .downloads { max-width: 1280px; margin-left: auto; margin-right: auto; }
+
+#player:-webkit-full-screen { width:100%; height:100%; display:flex; flex-direction:column; border:0; border-radius:0; }
+#player:-webkit-full-screen #stage { flex:1; min-height:0; }
+
+.desktop-controls, .touch-controls { max-width: 80ch; margin: 12px auto; padding: 0 12px; overflow-wrap: anywhere; text-wrap: pretty; }

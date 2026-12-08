@@ -1,0 +1,101 @@
+#include <iostream>
+
+#include <list>
+#include <vector>
+
+#include "eval.cpp"
+
+using namespace std;
+
+#include <complex>
+//CEval<complex<float>> ev; //ok.
+
+CEval<double> ev;
+//CEval<complex<float>> ev_i;
+typedef complex<float> Typ;
+CEval<Typ> ev_i;
+
+template<class T>
+T addf(T a,T b)
+{
+	return a+b;
+}
+
+int main()
+{
+	//char *wyrazenie="3";
+	//char *wyrazenie="34.54 * (3/(  -5-   3))+ 1";
+	//char *wyrazenie="2+3";
+	char wyrazenie[1024];
+	cout << "Podaj wyrazenie:\n";
+	cin >> wyrazenie;
+	ev.Set(wyrazenie);
+	vector<char*> v(1,"x");
+	vector<Typ> vv(1,Typ(4,3));
+	ev_i.Set(wyrazenie,v);
+	cout << "Eval: " << wyrazenie << "="<< ev() << endl;
+	cout << "Eval: " << wyrazenie << "="<< ev_i(vv) << endl;
+
+	CEval<float> eval;
+	vector<char*> varl;
+
+	varl.push_back("x");
+	varl.push_back("y");
+	eval.Set("sin(x-y)+cos(x+y)+2.345", varl);  //2.07897
+
+	vector<float> vall;
+
+	vall.push_back(3);
+	vall.push_back(5*5-2.f);
+	std::cout << eval(vall) << std::endl;
+
+
+	CEval<int> obliczaj;
+
+	obliczaj.AddVar("n");
+	int *n=obliczaj.GetVarPtr("n");
+
+	obliczaj.Set("n*n+n+41");
+
+	std::cout << "5 liczb pierwszych\n";
+	for (*n=0; *n<5; (*n)++)
+	{
+		std::cout<<"n=" << *n << " f(n)=" << obliczaj() << std::endl;
+	}
+
+	obliczaj.DelVar("n");
+
+	CEval<double> *eval_dyn=new CEval<double>;
+	eval_dyn->Set("4+pi/2");
+	cout << (*eval_dyn)()<<endl;
+	delete eval_dyn;
+
+
+	//wydajnosc
+	long long t1;
+	__asm {
+		rdtsc
+		lea ebx,t1
+		mov [ebx],eax
+		mov [ebx+4],edx
+	}
+	//cout << t1<<endl;
+	const int N=1024*768/10000;
+	for (int i=0; i<N; i++) ev_i();
+	long long t2;
+	__asm {
+		rdtsc
+		lea ebx,t2
+		mov [ebx],eax
+		mov [ebx+4],edx
+	}
+	cout <<t1<< " " << t2 << endl << t2-t1 << endl << "Ratio: " << (t2-t1)/N << endl;
+
+	/*int i=0;
+	char *s;
+	int t;
+	while (s=ev.getelement(i,"34.54 * sin(  -5-   3)+ 1",t))
+	{
+		cout << s << " " << i << " " << t <<  endl;
+	}*/
+}

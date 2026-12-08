@@ -1,0 +1,19 @@
+Konwersja nazewnictwa:
+-metody prywatne: ma³e litery
+-metody publiczne: du¿e i ma³e litery
+
+Wykorzystane elementy jêzyka C++:
+-Struktury
+-W³asne typy danych
+-Referencje
+-Dynamiczna alokacja pamiêci
+-Przeci¹¿anie funkcji i operatorów
+-Klasy i konstruktory (domyœlne, kopiuj¹ce)
+-Dziedziczenie, wirtualnoœæ, polimorfizm
+-Wyj¹tki
+-Niektóre konwersje
+-Pola statyczne
+-Szablony funkcji i klas
+-Elementy STL: vector, list, stack, string, pair
+-Manipulatory: setw, setfill
+-Przestrzenie nazw

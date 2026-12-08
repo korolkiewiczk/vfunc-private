@@ -1,0 +1,110 @@
+#include "game/game.h"
+#include "game/progress.h"
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+using namespace phase;
+void check(bool condition,const char* message) {
+    if (!condition) { std::cerr<<message<<'\n'; std::exit(1); }
+}
+void steps(Game& game,int count,int keyboard=0) {
+    for (int i=0;i<count;++i) game.advance(8333334,keyboard);
+}
+int main() {
+    Game wheel;
+    wheel.wheelSpeed(1);
+    check(wheel.speed()==1,"wheel does not alter ready-screen speed");
+    wheel.act(Action::Start);
+    wheel.wheelSpeed(1);
+    check(wheel.speed()==1.25 && wheel.ticks()==0,"one wheel notch adds .25x without advancing time");
+    wheel.wheelSpeed(-2);
+    check(wheel.speed()==.75,"multiple downward notches slow down exactly");
+    wheel.wheelSpeed(1000);
+    check(wheel.speed()==4,"wheel respects maximum speed");
+    wheel.wheelSpeed(-1000);
+    check(wheel.speed()==.25,"wheel respects minimum speed");
+    wheel.act(Action::Pause);
+    wheel.wheelSpeed(2);
+    check(wheel.speed()==.25,"pause ignores the wheel");
+    wheel.act(Action::Start);
+    wheel.act(Action::Help);
+    wheel.wheelSpeed(2);
+    check(wheel.speed()==.25,"help ignores the wheel");
+    Progress progress;
+    check(progress.startLevel()==0 && progress.completed()==0,"new player starts at map one");
+    check(progress.recordCompletion(3) && progress.completed()==4 && progress.startLevel()==3,
+          "clearing map four resumes map four, not five");
+    check(!progress.recordCompletion(1) && progress.startLevel()==3,"replaying earlier maps never lowers progress");
+    const auto restored=Progress::decode(progress.encode());
+    check(restored.completed()==4 && restored.startLevel()==3,"saved progress round trip");
+    check(!progress.recordCompletion(levelCount),"invalid completion is ignored");
+    for (const auto* bytes:{"", "VFUNC_PROGRESS_1\n31\n", "VFUNC_PROGRESS_1\n-1\n",
+                           "VFUNC_PROGRESS_1\n4junk\n", "VFUNC_PROGRESS_1\n4", "VFUNC_PROGRESS_2\n4\n"})
+        check(Progress::decode(bytes).completed()==0,"corrupt or unsupported saves fall back to map one");
+    check(Progress::decode(std::string(1000,'9')).completed()==0,"oversized saves are ignored");
+    progress.recordCompletion(levelCount-1);
+    check(Progress::decode(progress.encode()).startLevel()==levelCount-1,"last course can be resumed");
+
+    Game selected;
+    selected.act(Action::Start);
+    selected.act(Action::Help);
+    selected.selectLevel(restored.startLevel());
+    check(selected.state()==State::Ready && selected.levelIndex()==3 && !selected.help() &&
+          selected.score()==0 && selected.ticks()==0 && selected.speed()==1,"restoring a map starts a clean ready state");
+    selected.selectLevel(999);
+    check(selected.levelIndex()==levelCount-1,"invalid map selection is bounded");
+
+    Game mouse;
+    mouse.mouseMotion(40);
+    mouse.act(Action::Start);
+    steps(mouse,1);
+    check(mouse.angle()==0,"ready screen motion never leaks into play");
+    mouse.mouseMotion(7.5);
+    steps(mouse,1);
+    check(mouse.angle()==2,"mouse steering respects keyboard turn speed");
+    steps(mouse,9);
+    check(mouse.angle()==7.5,"fractional mouse motion is consumed exactly and stops");
+    mouse.mouseMotion(-.25);
+    steps(mouse,1);
+    check(mouse.angle()==7.25,"small mouse movement remains precise");
+    mouse.mouseMotion(50);
+    steps(mouse,1,-1);
+    steps(mouse,5);
+    check(mouse.angle()==5.25,"keyboard input takes precedence and clears queued mouse movement");
+    mouse.mouseMotion(20);
+    mouse.suspend();
+    mouse.mouseMotion(50);
+    mouse.act(Action::Start);
+    steps(mouse,2);
+    check(mouse.angle()==5.25,"focus pause clears motion and ignores paused mouse input");
+    mouse.mouseMotion(20);
+    mouse.act(Action::Help);
+    mouse.mouseMotion(10);
+    mouse.act(Action::Help);
+    steps(mouse,2);
+    check(mouse.angle()==5.25,"help does not leave a stale steering command");
+    mouse.mouseMotion(20);
+    mouse.clearMouseMotion();
+    steps(mouse,2);
+    check(mouse.angle()==5.25,"turning mouse control off drops pending movement");
+    mouse.mouseMotion(std::numeric_limits<double>::quiet_NaN());
+    steps(mouse,1);
+    check(mouse.angle()==5.25,"invalid input cannot corrupt orientation");
+
+    Game whole,parts;
+    whole.act(Action::Start); parts.act(Action::Start);
+    whole.mouseMotion(30); parts.mouseMotion(30);
+    whole.advance(250000000,0);
+    for (int i=0;i<250;++i) parts.advance(1000000,0);
+    check(whole.angle()==parts.angle() && whole.ticks()==parts.ticks(),"mouse steering is independent of frame partitioning");
+    Game collision;
+    collision.act(Action::Start);
+    for (int i=0;i<1000 && collision.state()==State::Running;++i) {
+        const auto opposite=wrapAngle(collision.level().gates[0].angle+180);
+        collision.mouseMotion(angleDelta(collision.angle(),opposite));
+        steps(collision,1);
+    }
+    check(collision.failureReason()==FailureReason::Collision && collision.passed()==0 &&
+          collision.ticks()==collision.level().gates[0].tick,"mouse steering still collides at the exact ring plane");
+}

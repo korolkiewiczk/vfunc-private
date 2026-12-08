@@ -1,0 +1,59 @@
+<h1>VFUNC: Phase Runner</h1>
+<p id="status" role="status">Wczytywanie gry...</p>
+<button id="start" disabled>Uruchom grę</button>
+<div id="player">
+  <div id="stage"><canvas id="canvas" width="320" height="200" tabindex="0" aria-label="VFUNC: Phase Runner"></canvas></div>
+  <div class="toolbar" aria-label="Sterowanie grą">
+    <button data-held="0" aria-label="Skręt w lewo">←</button>
+    <button data-held="9" aria-label="Szybciej">↑</button>
+    <button data-held="10" aria-label="Wolniej">↓</button>
+    <button data-held="1" aria-label="Skręt w prawo">→</button>
+    <button data-action="2">Start / Wznów</button>
+    <button data-action="3">Pauza</button>
+    <button data-action="4">Pomoc</button>
+    <button data-action="8">Rysowanie / Tab</button>
+    <button id="fullscreen">Pełny ekran</button>
+  </div>
+</div>
+<p class="desktop-controls">Strzałki lewo/prawo lub A/D obracają statek. Góra/dół reguluje prędkość od 0,25× do 4×. Enter lub spacja rozpoczyna lot, Esc wstrzymuje grę, a F1 otwiera pomoc. Dotrzyj do mety przed upływem limitu czasu; na kolejnych trasach wymagana średnia prędkość rośnie od 0,5× do 3,8× (2× na poziomie 10, 3× na 20). Tab przełącza ukośne oświetlenie, płaskie kolory i siatkę.</p>
+<section class="resources">
+  <h2>30 tras opisanych równaniami, 850 pierścieni</h2>
+  <p>Przeleć przez turkusowe luki w 850 pierścieniach. Położenia luk są losowane przy każdej nowej próbie, a stopniowanie ich szerokości pozostaje bez zmian. Każdy ominięty pierścień daje 100 punktów, a ukończenie trasy dodaje 500.</p>
+  <h2>Pobierz</h2>
+  <div class="downloads">
+    <article class="download">
+      <h3>Oryginalny VFUNC 0.1</h3>
+      <p>Wizualizator dla Windows, przyk?adowe sceny i ?r?d?a.</p>
+      <div class="download-links">
+        <a download href="downloads/vfunc-original.zip">Pobierz ZIP <span class="file-size" data-file="vfunc-original.zip"></span></a>
+      </div>
+    </article>
+    <article class="download">
+      <h3>Phase Runner ? DOS32</h3>
+      <p>Gra z hostem DPMI i konfiguracj? DOSBox-X.</p>
+      <div class="download-links">
+        <a download href="downloads/vfunc-dos32.zip">Pobierz ZIP <span class="file-size" data-file="vfunc-dos32.zip"></span></a>
+      </div>
+    </article>
+    <article class="download">
+      <h3>Phase Runner ? Windows</h3>
+      <p>Wersja x86 wymaga SSE2. Windows XP SP3 wymaga testu na tym systemie.</p>
+      <div class="download-links">
+        <a download href="downloads/vfunc-windows-x86.zip">32-bit <span class="file-size" data-file="vfunc-windows-x86.zip"></span></a>
+        <a download href="downloads/vfunc-windows-x64.zip">64-bit <span class="file-size" data-file="vfunc-windows-x64.zip"></span></a>
+      </div>
+    </article>
+    <article class="download">
+      <h3>?r?d?a Phase Runner</h3>
+      <p>Kod, zasoby i narz?dzia do samodzielnej kompilacji.</p>
+      <div class="download-links">
+        <a download href="downloads/vfunc-source.zip">Pobierz ZIP <span class="file-size" data-file="vfunc-source.zip"></span></a>
+      </div>
+    </article>
+  </div>
+  <p class="credits">Oryginalny wizualizator VFUNC i biblioteka fEval: Kamil Korolkiewicz.</p>
+</section>
+<style>
+#player .toolbar button { min-width: 44px; min-height: 44px; touch-action: none; }
+#canvas { image-rendering: pixelated; }
+</style>

@@ -1,0 +1,13 @@
+VFUNC 0.1, the supplied scene files, and fEval were authored by Kamil Korolkiewicz.
+Their original credits and notices are reproduced in original-game/README.TXT
+and original-game/fEval/readme.txt. The capsule includes the original executable,
+scenes and sources as supplied. No explicit redistribution license was found
+in the supplied VFUNC or fEval materials.
+
+src/core/feval is an adapted copy of the supplied fEval parser. See
+docs/DESIGN.md for the portability and bounds changes. The game asset
+TUNNEL.TXT is an exact copy of the supplied cylinder.txt scene.
+
+SDL3 is distributed under the zlib license. Binary releases include its
+license. Windows archives include the MinGW-w64 runtime notice, and DOS32
+includes the CWSDPMI documentation.

@@ -1,0 +1,5 @@
+S
+-pi pi 0 2*pi 48
+1.6*cos(s)+1*sgn(cos(t))*abs(cos(t))^.5+0.34*sin(3*s)
+0.7*sin(2*s)+1*sgn(sin(t))*abs(sin(t))^.5+0.28*(1-cos(s))
+s

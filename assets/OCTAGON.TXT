@@ -1,0 +1,5 @@
+S
+-pi pi 0 2*pi 48
+1.8*cos(s)+1.12*(cos(pi/8)/cos((t+s)-2*pi/8*floor(((t+s)+pi/8)/(2*pi/8))))*cos(t+s)+0.34*sin(3*s)
+0.8*sin(s)+1.12*(cos(pi/8)/cos((t+s)-2*pi/8*floor(((t+s)+pi/8)/(2*pi/8))))*sin(t+s)+0.30*sin(2*s)
+s
