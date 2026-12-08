@@ -307,15 +307,64 @@ void trackPreview(Canvas& canvas,const Game& game,double seconds) {
     canvas.rect(static_cast<int>(start.x)-1,static_cast<int>(start.y)-1,2,2,White);
 }
 
-void overlay(Canvas& canvas, const Game& game, Controls controls,double seconds,bool mouseEnabled) {
+// Two shallow convex hemispheres form a solid, rounded medal disc.
+void medalFigure(Canvas& canvas,unsigned tier,float cx,float cy,float size,double seconds,DrawMode mode) {
+    if (!tier) return;
+    struct Face { Point a,b,c; float depth,sa,sb,sc; bool front; };
+    std::array<Face,384> faces{};
+    unsigned count=0;
+    struct V { Vec3 point,normal; };
+    const double yaw=seconds*.7, c=std::cos(yaw),d=std::sin(yaw);
+    const auto rotate=[&](Vec3 v) {
+        const double x=c*v.x+d*v.z,z=-d*v.x+c*v.z;
+        return Vec3{x,.97*v.y-.243*z,.243*v.y+.97*z};
+    };
+    const auto vertex=[&](int i,int j) {
+        const double u=i*6.28318530718/24,v=-1.57079632679+j*3.14159265359/8;
+        const double x=std::cos(v)*std::cos(u),y=std::cos(v)*std::sin(u),z=std::sin(v);
+        return V{rotate({x,y,.18*z}),unit(rotate({x,y,z/.18}))};
+    };
+    const auto light=[](Vec3 normal) {
+        return static_cast<float>(.4+1.15*std::max(0.0,dot(normal,unit(Vec3{-.3,-.5,.8}))));
+    };
+    const auto add=[&](V a,V b,V c) {
+        const auto normal=cross(b.point-a.point,c.point-a.point);
+        if (dot(normal,normal)<1e-14) return;
+        const auto project=[&](Vec3 v) { const float k=static_cast<float>(size*3/(3-v.z)); return Point{cx+static_cast<float>(v.x)*k,cy+static_cast<float>(v.y)*k}; };
+        const auto n=unit(normal);
+        const float flat=light(n);
+        faces[count++]={project(a.point),project(b.point),project(c.point),static_cast<float>((a.point.z+b.point.z+c.point.z)/3),
+                        mode==DrawMode::Smooth ? light(a.normal) : flat,
+                        mode==DrawMode::Smooth ? light(b.normal) : flat,
+                        mode==DrawMode::Smooth ? light(c.normal) : flat,n.z>0};
+    };
+    for (int i=0;i<24;++i) for (int j=0;j<8;++j) {
+        const auto a=vertex(i,j),b=vertex(i+1,j),c=vertex(i+1,j+1),d=vertex(i,j+1);
+        add(a,b,c); add(a,c,d);
+    }
+    std::sort(faces.begin(),faces.begin()+count,[](const Face& a,const Face& b){return a.depth<b.depth;});
+    const Color color=tier==1 ? Amber : tier==2 ? Muted : AmberLight;
+    for (unsigned i=0;i<count;++i) {
+        const auto& f=faces[i];
+        if (!f.front) continue;
+        if (mode==DrawMode::Wireframe) {
+            canvas.triangle(f.a,f.b,f.c,Panel);
+            canvas.line(f.a,f.b,.5f,color); canvas.line(f.b,f.c,.5f,color); canvas.line(f.c,f.a,.5f,color);
+        } else if (mode==DrawMode::Flat) canvas.triangle(f.a,f.b,f.c,color);
+        else canvas.smoothTriangle(f.a,f.b,f.c,color,f.sa,f.sb,f.sc);
+    }
+}
+const char* medalName(unsigned tier) { return tier==3 ? "GOLD" : tier==2 ? "SILVER" : tier==1 ? "BRONZE" : "NO MEDAL"; }
+
+void overlay(Canvas& canvas, const Game& game, Controls controls,double seconds,bool mouseEnabled,const Config* config,int tutorialPage,DrawMode mode) {
     if (game.help()) {
         panel(canvas, 27, 150, Cyan);
         canvas.centered(37, "FLIGHT MANUAL", White, 2);
-        canvas.centered(58, "BEAT THE CLOCK - KEEP MOVING", Cyan);
+        canvas.centered(58, config && config->followCamera ? "F4 CAMERA: SHIP FOLLOW" : "F4 CAMERA: FIXED", Cyan);
         canvas.centered(70, "STEER THROUGH THE CYAN GAPS", Cyan);
         canvas.centered(84, "LEFT RIGHT / A D   STEER", Muted);
         canvas.centered(96, "MOUSE LEFT RIGHT   STEER", Muted);
-        canvas.centered(108, mouseEnabled ? "F3 MOUSE ON" : "F3 MOUSE OFF", Cyan);
+        canvas.centered(108, mouseEnabled ? "F3 MOUSE ON / F2 SOUND" : "F3 MOUSE OFF / F2 SOUND", Cyan);
         canvas.centered(120, "ENTER / SPACE   START / RESUME", Muted);
         canvas.centered(132, "ESC PAUSE / F1 HELP", Muted);
         const char* extra = controls == Controls::Web ? "LEFT / RIGHT BUTTONS    STEER" :
@@ -325,9 +374,30 @@ void overlay(Canvas& canvas, const Game& game, Controls controls,double seconds,
         canvas.centered(168, extra, Muted);
         return;
     }
+    if (tutorialPage>0) {
+        panel(canvas,38,137,Cyan);
+        canvas.centered(48,"FLIGHT SCHOOL",White,2);
+        const char* titles[]={"","1 / 3  FIND THE OPENING","2 / 3  CONTROL YOUR PACE","3 / 3  CHASE YOUR RECORD"};
+        canvas.centered(73,titles[std::clamp(tutorialPage,1,3)],Cyan);
+        if (tutorialPage==1) {
+            canvas.centered(94,"LEFT RIGHT / A D OR MOUSE",White);
+            canvas.centered(109,"ROTATE INTO THE CYAN GAP",Muted);
+            canvas.centered(124,"HITTING A RING ENDS THE RUN",Muted);
+        } else if (tutorialPage==2) {
+            canvas.centered(94,"UP DOWN / WHEEL CHANGE SPEED",White);
+            canvas.centered(109,"GREEN PACE = TIME IN RESERVE",Green);
+            canvas.centered(124,"RED PACE = SPEED UP WHEN SAFE",Red);
+        } else {
+            canvas.centered(94,"100 POINTS X CROSSING SPEED",White);
+            canvas.centered(109,"1.50X = 150 POINTS PER RING",Cyan);
+            canvas.centered(124,"RETRIES KEEP THIS SESSION'S GAPS",Muted);
+        }
+        canvas.centered(153,tutorialPage==3 ? "ENTER TO LAUNCH" : "ENTER FOR NEXT LESSON",White);
+        return;
+    }
     switch (game.state()) {
     case State::Ready: {
-        panel(canvas, 43, 132, Cyan);
+        panel(canvas, 43, 135, Cyan);
         canvas.centered(53, trackChapter(game.levelIndex()), Cyan);
         canvas.centered(70, "PHASE RUNNER", White, 2);
         if (!canvas.nativePreview()) trackPreview(canvas,game,seconds);
@@ -335,8 +405,15 @@ void overlay(Canvas& canvas, const Game& game, Controls controls,double seconds,
         char briefing[40];
         std::snprintf(briefing, sizeof(briefing), "LIMIT %.1fS  AVG %.2fX", game.timeLimitSeconds(), game.requiredAverageSpeed());
         canvas.centered(132, briefing, Cyan);
-        canvas.centered(150, "ENTER TO LAUNCH", White);
-        canvas.centered(162, mouseEnabled ? "ARROWS MAP / F3 MOUSE ON" : "ARROWS MAP / F3 MOUSE OFF", Muted);
+        canvas.centered(145, config && game.levelIndex()==0 && !config->tutorialComplete ? "ENTER FOR FLIGHT SCHOOL" : "ENTER TO LAUNCH", White);
+        canvas.centered(157, mouseEnabled ? "ARROWS MAP / F3 MOUSE ON" : "ARROWS MAP / F3 MOUSE OFF", Muted);
+        if (config) {
+            const auto& record=config->records[game.levelIndex()];
+            char best[48];
+            if (record.medal) std::snprintf(best,sizeof(best),"%s  BEST %d  %.2fS",medalName(record.medal),record.score,record.timeMs/1000.0);
+            else std::snprintf(best,sizeof(best),"NO RECORD YET");
+            canvas.centered(169,best,record.medal ? AmberLight : Muted);
+        }
         break;
     }
     case State::Paused:
@@ -351,10 +428,32 @@ void overlay(Canvas& canvas, const Game& game, Controls controls,double seconds,
         char summary[32];
         std::snprintf(summary, sizeof(summary), "%02u / %02u RINGS    %04d PTS",
                       game.passed(), game.level().gateCount, game.levelScore());
-        panel(canvas, 58, 84, accent);
-        canvas.centered(71, game.campaignComplete() ? "CAMPAIGN CLEAR" : won ? "COURSE CLEAR" : game.timedOut() ? "TIME EXPIRED" : "RING IMPACT", accent, 2);
-        canvas.centered(98, summary, White);
-        canvas.centered(121, game.campaignComplete() ? "ENTER TO REPLAY" : won ? "ENTER FOR NEXT COURSE" : "ENTER TO RETRY", Cyan);
+        panel(canvas,38,138,accent);
+        canvas.centered(48,game.campaignComplete() ? "CAMPAIGN CLEAR" : won ? "COURSE CLEAR" : game.timedOut() ? "TIME EXPIRED" : "RING IMPACT",accent,2);
+        canvas.centered(73,summary,White);
+        char detail[64];
+        if (won) {
+            const auto medal=Config::medalFor(game);
+            medalFigure(canvas,medal,75,112,20,seconds,mode);
+            std::snprintf(detail,sizeof(detail),"%s  %.2F SEC",medalName(medal),game.elapsedSeconds());
+            canvas.text(102,91,detail,AmberLight);
+            if (config) {
+                const auto& best=config->records[game.levelIndex()];
+                std::snprintf(detail,sizeof(detail),"BEST %d PTS",best.score);
+                canvas.text(102,107,detail,Cyan);
+                std::snprintf(detail,sizeof(detail),"FASTEST %.2FS",best.timeMs/1000.0);
+                canvas.text(102,121,detail,Muted);
+            }
+        } else {
+            if (game.timedOut()) std::snprintf(detail,sizeof(detail),"FINISHED %d%% OF THE DISTANCE",static_cast<int>(100*game.progress()));
+            else std::snprintf(detail,sizeof(detail),"RING %u  MISSED BY %.1F DEG",game.passed()+1,game.impactMiss());
+            canvas.centered(94,detail,White);
+            std::snprintf(detail,sizeof(detail),"SPEED %.2FX  NEXT RING %d PTS",game.speed(),static_cast<int>(100*game.speed()));
+            canvas.centered(109,detail,Cyan);
+            canvas.centered(125,game.timedOut() ? "BUILD A GREEN PACE RESERVE" : "SLOW DOWN BEFORE THE HARD TURN",Muted);
+            canvas.centered(138,"RETRY KEEPS THE SAME OPENINGS",Muted);
+        }
+        canvas.centered(159,game.campaignComplete() ? "ENTER TO REPLAY" : won ? "ENTER FOR NEXT COURSE" : "ENTER TO RETRY",Cyan);
         break;
     }
     case State::Running:
@@ -379,7 +478,7 @@ RingShapes buildRingShapes(const Level& level) {
     return shapes;
 }
 
-void drawScene(Canvas& canvas, const Game& game, const Mesh& mesh, const RingShapes& rings, Controls controls, DrawMode mode, double animationSeconds,bool mouseEnabled) {
+void drawScene(Canvas& canvas, const Game& game, const Mesh& mesh, const RingShapes& rings, Controls controls, DrawMode mode, double animationSeconds,bool mouseEnabled,const Config* config,int tutorialPage) {
     canvas.rect(0, 0, width, height, Void);
     const auto& level = game.level();
     const float distance = static_cast<float>(game.ticks() * trackSpeed / ticksPerSecond);
@@ -393,6 +492,25 @@ void drawScene(Canvas& canvas, const Game& game, const Mesh& mesh, const RingSha
     eye.forward = unit(target-eye.center);
     eye.right = unit(cross(eye.down,eye.forward));
     eye.down = cross(eye.forward,eye.right);
+    if (config && config->followCamera) {
+        // Roll using the actual projected rail, including twisted/noncircular
+        // sections. Steering still uses the original world-space ship angle.
+        const auto frame=trackFrame(game.levelIndex(),distance+cameraLead,level.surfacePeriod);
+        const auto wall=shipSection.angle(angleColumn(game.angle()));
+        const auto point=scaledFromCenter(shipSection,wall,.9f);
+        auto delta=frame.point(point.x,point.y)-eye.center;
+        const double x=dot(delta,eye.right),y=dot(delta,eye.down);
+        const double radius=std::sqrt(x*x+y*y);
+        if (radius>1e-9) {
+            const auto right=eye.right,down=eye.down;
+            eye.right=right*(y/radius)-down*(x/radius);
+            eye.down=right*(x/radius)+down*(y/radius);
+            // Follow the rail radially so the ship stays at (160,156), even
+            // when a section widens or bends. The forward axis stays smooth.
+            const double focal=game.levelIndex()==0 ? 336.0 : 292.0;
+            eye.center=eye.center+eye.down*(dot(delta,eye.down)-(156-centerY)*dot(delta,eye.forward)/focal);
+        }
+    }
     const View view{mesh, distance, level.surfacePeriod, game.levelIndex() == 0 ? 336.0f : 292.0f,
                     game.levelIndex(), eye};
     tunnel(canvas, view, game, rings, mode);
@@ -433,7 +551,7 @@ void drawScene(Canvas& canvas, const Game& game, const Mesh& mesh, const RingSha
         const int length=std::clamp(static_cast<int>(std::floor(28*magnitude/25+.5)),1,28);
         canvas.rect(balance>0 ? 284 : 284-length,height-7,length,4,balanceColor);
     }
-    overlay(canvas, game, controls, animationSeconds,mouseEnabled);
+    overlay(canvas, game, controls, animationSeconds,mouseEnabled,config,tutorialPage,mode);
 }
 
 }

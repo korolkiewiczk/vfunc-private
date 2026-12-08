@@ -74,14 +74,17 @@ int main(int argc, char** argv) {
             }
             check(game.failureReason() == FailureReason::Collision, "retry fixture missed impact");
             game.act(Action::Start); repeat.act(Action::Start);
-            check(game.patternRevision() > revision && !sameGaps(game.level(),before), "retry must create fresh gaps");
+            check(game.patternRevision() > revision && sameGaps(game.level(),before), "retry must keep session gaps");
             check(sameGaps(game.level(),repeat.level()), "deterministic retry stream");
             unsigned changed = 0;
             for (unsigned gate=0; gate<before.gateCount; ++gate) {
                 if (game.level().gates[gate].angle != before.gates[gate].angle) ++changed;
                 check(game.level().gates[gate].halfGap == before.gates[gate].halfGap, "retry changed opening widths");
             }
-            check(changed > before.gateCount/2, "retry retains too many previous gap positions");
+            check(changed == 0, "retry changed session gaps");
+            game.selectLevel((level+1)%levelCount); repeat.selectLevel((level+1)%levelCount);
+            game.selectLevel(level); repeat.selectLevel(level);
+            check(sameGaps(game.level(),before),"navigation must preserve per-map session gaps");
             game.act(Action::NextLevel); repeat.act(Action::NextLevel);
         }
     }
@@ -93,6 +96,8 @@ int main(int argc, char** argv) {
         }
     // Follow 16 genuinely different campaigns; test gameplay rather than RNG
     // bytes, and ensure the new patterns still meet all calculated deadlines.
+    int expectedScore=0;
+    for (unsigned i=0;i<levelCount;++i) expectedScore+=static_cast<int>(levels[i].gateCount*100*validationSpeedForLevel(i))+500;
     for (std::uint32_t seed=100; seed<116; ++seed) {
         Game game(seed);
         game.act(Action::Start);
@@ -103,7 +108,7 @@ int main(int argc, char** argv) {
                 game.advance(8333334,steering,game.speed()<targetSpeed ? 1 : game.speed()>targetSpeed ? -1 : 0);
             }
             check(game.state()==State::Complete && game.passed()==game.level().gateCount, "random campaign failed or exceeded deadline");
-            if (level+1==levelCount) check(game.score()==192000, "random campaign score changed");
+            if (level+1==levelCount) check(game.score()==expectedScore, "random campaign score changed");
             game.act(Action::Start);
         }
     }

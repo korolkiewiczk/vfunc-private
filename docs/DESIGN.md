@@ -7,8 +7,8 @@
 - The ship occupies 14 degrees. Openings narrow along each course and across the campaign. The inclusive clearance is the opening half-angle minus 7 degrees. The comparison allows a 1e-9 degree tolerance.
 - Each attempt has randomized gap angles while retaining every gate tick and opening half-width. A bounded lookahead chooses reachable continuations using precomputed visibility constraints; see [Random gaps](RANDOM_GAPS.md).
 - Rings use a zero-thickness scoring plane. The simulation tests the ship angle at the longitudinal crossing, using the shortest angular interpolation. Collision and score use the game course and are independent of rendered triangles.
-- Clearance awards 100 points once and impact ends the attempt. Completion awards 500 points per course. Enter advances from the result screen. A retry preserves the score banked on completed courses. The combined nominal route length at 1x is 2,122 seconds with 850 rings and a maximum score of 100,000.
-- Each course has a calculated active-time deadline: required average speed follows the anchors 0.5x at course 1, 2x at 10, 3x at 20 and 3.8x at 28-30; the deadline is nominal length / required speed, rounded up to one 120 Hz step. Time expiry ends the attempt without a completion bonus. Reaching the finish exactly at the deadline succeeds. See [Time limits](TIME_LIMITS.md).
+- Clearance awards 100 points multiplied by the speed at the crossing, once; impact ends the attempt. Completion awards 500 points per course. Enter advances from the result screen. A retry preserves the score banked on completed courses. The current campaign has 1,770 rings; its theoretical 4x score ceiling is 723,000 including completion bonuses.
+- Each course has a calculated active-time deadline: required average speed follows the anchors 0.6x at course 1, 1x at 10, 2x at 20 and 3x at 30; the deadline is nominal length / required speed, rounded up to one 120 Hz step. Time expiry ends the attempt without a completion bonus. Reaching the finish exactly at the deadline succeeds. See [Time limits](TIME_LIMITS.md).
 - F1 overlays help and stops active simulation. Escape closes help while preserving the previous state. Loss of focus clears held keys and pauses. A single elapsed sample is capped at 250 ms to avoid a long catch-up after an external stall.
 - The Ctrl+N / Ctrl+M map switch wraps at the ends, clears steering and the accumulated score, and loads the destination's ready screen.
 
@@ -47,3 +47,7 @@ The project carries its own build tooling and dependency lock. SDL revision `4a1
 See [Geometry and lighting](GEOMETRY_LIGHTING.md) for the 1.2 drawing and corner-visibility changes.
 
 See [Thirty-course campaign](CAMPAIGN30.md) for the equation catalog, time anchors, width progression and validation at the actual course speeds.
+
+## Player features
+
+Requested changes add session-stable randomized layouts, speed-weighted scoring, parametric 3D medal figures, personal records, first-map flight school and persistent settings. These extend Phase Runner; the original visualizer and its frozen assets remain unchanged. See README for the current rules and storage locations.

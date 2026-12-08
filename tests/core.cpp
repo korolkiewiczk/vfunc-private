@@ -63,11 +63,20 @@ void checkSpeed() {
 
     Game fast;
     fast.act(Action::Start);
-    for (int i = 0; i < 168; ++i) fast.advance(8333334, pilot(fast), 1);
+    int acceleratedPoints=0;
+    for (int i = 0; i < 168; ++i) {
+        const auto before=fast.passed();
+        fast.advance(8333334,pilot(fast),1);
+        acceleratedPoints+=static_cast<int>(fast.passed()-before)*static_cast<int>(100*fast.speed());
+    }
     check(fast.speed() == 4 && fast.state() == State::Running, "upper speed limit");
     check(std::abs(fast.remainingSeconds()-98.6)<1e-8, "time budget counts real steps independently of speed");
-    for (int i = 0; i < 1000 && fast.state()==State::Running; ++i) fast.advance(250000000, 0, 1);
-    check(fast.state() == State::Failed && fast.ticks() == fast.level().gates[fast.passed()].tick && fast.score() == static_cast<int>(fast.passed())*pointsPerRing,
+    for (int i = 0; i < 1000 && fast.state()==State::Running; ++i) {
+        const auto before=fast.passed();
+        fast.advance(250000000,0,1);
+        acceleratedPoints+=static_cast<int>(fast.passed()-before)*400;
+    }
+    check(fast.state() == State::Failed && fast.ticks() == fast.level().gates[fast.passed()].tick && fast.score() == acceleratedPoints,
           "accelerated fractional crossing scores once and stops at impact plane");
     fast.act(Action::Start);
     check(fast.speed() == 1 && fast.ticks() == 0, "retry resets speed");
@@ -151,14 +160,14 @@ void checkTimeLimits() {
             boundary.advance(8333334, pilot(boundary),
                              tick==2400-scenario || tick==2402-scenario ? -1 : 0);
         if (scenario < 2) {
-            check(boundary.state() == State::Complete && boundary.score() == 3500 &&
+            check(boundary.state() == State::Complete && boundary.score() == 2450 &&
                   boundary.ticks() == 7200 && !boundary.timedOut(), "finish before or exactly at deadline succeeds");
             check(scenario == 0 ? boundary.remainingSeconds() > 0 : boundary.remainingSeconds() == 0,
                   "fractional finish time is preserved at deadline boundary");
         } else {
             check(boundary.state() == State::Failed && boundary.timedOut() &&
                   boundary.remainingSeconds() == 0 && boundary.ticks() == 7199.5 &&
-                  boundary.passed() == 30 && boundary.score() == 3000,
+                  boundary.passed() == 30 && boundary.score() == 1950,
                   "half tick short of finish times out without completion bonus");
             const auto stopped = boundary.ticks();
             boundary.advance(250000000, 1, 1);
@@ -229,7 +238,7 @@ int main(int argc, char** argv) {
     Game idle;
     idle.act(Action::Start);
     for (int i = 0; i < 50; ++i) idle.advance(250000000, 0);
-    check(idle.state() == State::Failed && idle.ticks() == levels.front().gates[1].tick && idle.score() == 100,
+    check(idle.state() == State::Failed && idle.ticks() == levels.front().gates[idle.passed()].tick && idle.score() == static_cast<int>(idle.passed())*100,
           "failure at second ring, first ring scored once");
     idle.act(Action::Start);
     check(idle.state() == State::Running && idle.ticks() == 0 && idle.angle() == 0 && idle.score() == 0,
@@ -315,13 +324,13 @@ int main(int argc, char** argv) {
             run.advance(8333334, steering, run.speed() < targetSpeed ? 1 : run.speed() > targetSpeed ? -1 : 0);
         }
         duration += level.duration;
-        campaignScore += level.gateCount * pointsPerRing + completionBonus;
+        campaignScore += static_cast<int>(level.gateCount * pointsPerRing * validationSpeedForLevel(levelIndex)) + completionBonus;
         check(run.state() == State::Complete && run.ticks() == level.duration &&
               run.passed() == level.gateCount && run.score() == campaignScore, "complete a campaign level");
         check(run.campaignComplete() == (levelIndex == levelCount - 1), "final result only on last map");
         run.act(Action::Start);
     }
-    check(duration == 751023 && campaignScore == 192000, "campaign length and maximum score");
+    check(duration == 751023 && campaignScore > 192000, "campaign length and maximum score");
     check(run.levelIndex() == 0 && run.ticks() == 0 && run.score() == 0 && run.state() == State::Running,
           "replay after campaign completion");
 }

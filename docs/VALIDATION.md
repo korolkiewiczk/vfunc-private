@@ -1,3 +1,36 @@
+## F4 ship-follow camera
+
+- PASS: all four Release core test suites. A render probe checks the ship nose stays at (160,149), corresponding to ship center (160,156), on all 30 surfaces at four angular positions and in each Tab drawing mode (480 views).
+- PASS: isolated SDL integration test with dummy video/audio verifies F4 persists immediately, leaves simulation position/angle unchanged, and survives application restart. Configuration round-trip tests include `follow_camera`.
+- Inspected: `build/core-release/camera-comparison.png` compares fixed and following views at the same simulation state. HUD stays upright; the ship moves from the side to bottom center as the corridor rotates.
+- PASS: Windows x86/x64, DOS32 and Web/WASM Release builds. A missing two-argument hypot overload in the DOS library was replaced with sqrt(x*x+y*y); render tests passed again afterward.
+- NOT RUN: manual flight with the new camera, audio listening, actual DOS/browser runtime and benchmarks. Offline render probes do not establish visibility/reaction fairness from the offset follow-camera viewpoint.
+
+## Percentage-based medal thresholds
+
+- Nominal score includes ring points at the map's required speed plus the fixed 500-point clear bonus. Silver requires 125%, gold 150%, rounded up to integer points. Thresholds cannot exceed the score for all crossings at 4x plus the bonus. Saved medal ranks are recalculated from existing record scores on load.
+- Maps 27-30 exceed the 4x ceiling at the unmodified 150% threshold. Their gold thresholds are respectively 33,300 / 34,100 / 34,900 / 35,700 points.
+- PASS: automated max-speed steering pilots clear each of maps 27-30 and earn gold across 16 seeds per map (64 completed runs). These pilots know upcoming gate angles; this verifies simulation reachability and scoring, not human reaction or visibility at 4x.
+- PASS: Windows x64 Release rebuild, including the previously locked executable, after the game closed.
+- NOT RUN: manual gold attempts, audio listening or actual DOS/browser runtime.
+
+## Portable config, next-map resume and medal presentation
+
+- PASS: all four Release core suites. Progress resumes the next unlocked map, including the new-player and final-map bounds. Render tests distinguish all four medal drawing modes and check twelve rotation angles for changes outside the medal slot.
+- PASS: Windows x86 isolated SDL application integration test with dummy video/audio, including next-map resume after restart.
+- Inspected: `build/core-release/medal-revision.png`: smooth, facet, flat and wireframe convex-disc medals stay inside the completion panel; the ready screen has records without a trophy or medal-speed thresholds.
+- PASS: Windows x86, DOS32 and Web/WASM Release builds. Windows x64 initially hit a running-executable lock; a subsequent rebuild succeeded after the game closed.
+- Config now uses `CONFIG.CFG` beside the executable on Windows and DOS; browser storage remains localStorage. Existing local Windows settings were copied from the old preference location to the x86/x64 build folders only where no local config existed. Campaign progress remains in its compatible existing storage.
+- NOT RUN: manual playthrough, audio listening, actual DOS/browser runtime and performance benchmarks.
+
+## Player progression and settings (1.7)
+
+- PASS: Release core tests (`build.bat --target core --test`), all four suites. Coverage includes 0.25x/1x/1.5x/4x crossing scores, unchanged earlier points after speed changes, exact deadline scoring, session-stable retries and map revisits across 64 seeds, independent new-seed variation, reactive campaign pilots, configuration round trips and malformed fields, medal thresholds and persistent records.
+- PASS: isolated Windows x86 SDL integration test (`appinputtest.exe`, dummy video/audio). Checks normal completion saves, tutorial/help sequencing with frozen flight, launch after three lessons, dismissal after first-map clear, immediate settings saves and application restart restoration. Storage is in memory; no player preferences are touched.
+- Inspected: shared software-renderer frames for all three tutorial pages, bronze/silver/gold parametric medal figures, ready-screen records and collision details. Frames are under `build/core-release/`; `player-features.png` is a contact sheet. These are not SDL window captures.
+- PASS: Windows x86/x64, DOS32 and Web/WASM Release compilation (`build.bat --target all`). Toolchains were bootstrapped from the project lock.
+- NOT RUN: manual playthrough, listening, browser/device runtime checks and performance benchmarks. No packages or hosted releases were published in this update.
+
 ## Thirty-course campaign (1.6)
 
 - PASS: Release fast rule, random-gap and software-render tests (`build.bat --target core --test`). The suite checks all 30 surfaces, periodic seams including signed-power cusps, 64 seeds and retries, exact width/tick preservation, steering reachability and visibility at each course's validation speed. The time anchors are 2x at level 10, 3x at 20 and 3.8x at 28-30.

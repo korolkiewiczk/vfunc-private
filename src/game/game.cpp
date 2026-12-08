@@ -173,8 +173,8 @@ void Game::act(Action action) {
 }
 
 void Game::resetAttempt(State next) {
-    // Keep the ready-screen preview when launching it. Retries, new courses
-    // and campaign replays get fresh gaps. Pause/resume never calls this path.
+    // Launch keeps the ready preview; regenerating a map reproduces its
+    // session layout. Pause/resume never calls this path.
     if (next == State::Ready || state_ != State::Ready) generateCourse();
     state_ = next;
     help_ = false;
@@ -184,6 +184,8 @@ void Game::resetAttempt(State next) {
     angle_ = 0;
     mouseTurn_ = 0;
     passed_ = 0;
+    ringScore_ = 0;
+    impactMiss_ = 0;
     speedQuarters_ = 4;
     throttleDirection_ = 0;
     throttleRepeat_ = 0;
@@ -249,10 +251,12 @@ void Game::step(int steering, int throttle) {
             angle_ = atGate;
             tick_ = gate.tick;
             elapsedTicks_ += crossing;
+            impactMiss_ = std::abs(angleDelta(gate.angle,atGate)) - (gate.halfGap-shipHalfWidth);
             failureReason_ = FailureReason::Collision;
             state_ = State::Failed;
             return;
         }
+        ringScore_ += pointsPerRing * speedQuarters_ / 4;
         ++passed_;
     }
     angle_ = wrapAngle(angle_ + turn * fraction);

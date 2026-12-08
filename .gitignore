@@ -27,3 +27,7 @@
 *.err
 .DS_Store
 Thumbs.db
+
+# Player-specific DOS settings and progress
+/CONFIG.CFG
+/PROGRESS.SAV

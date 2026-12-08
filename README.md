@@ -14,6 +14,8 @@ A thirty-course tunnel runner based on Kamil Korolkiewicz's VFUNC 0.1 and fEval.
 | Select course | Ctrl+N / Ctrl+M | Ctrl+N / Ctrl+M or Shift+N / Shift+M |
 | Select a completed course before launch | Arrow keys | Arrow keys |
 | Help | F1, or Esc to close | Pomoc |
+| Toggle sound | F2 | F2 |
+| Toggle fixed / ship-follow camera | F4 | F4 |
 | Fullscreen | F11 on Windows | Pełny ekran |
 | Quit | Q on Windows and DOS | Close or leave the page |
 
@@ -50,11 +52,11 @@ A thirty-course tunnel runner based on Kamil Korolkiewicz's VFUNC 0.1 and fEval.
 | 29 | Superformula | Sixfold Gielis superformula | 411.800 s | 86 | 2.900x | 142.000 s |
 | 30 | Harmonic Knot | Compound guide with eightfold harmonic ribs | 430.500 s | 88 | 3.000x | 143.500 s |
 
-Every ring's gap angle is randomized for a new attempt, including retries, campaign replays and course navigation. Gap widths narrow gradually while retaining room to react. Random positions are selected on a 5-degree grid from reachable continuations, with visibility and steering constraints validated at a quarter-step speed above the required average. Launching the ready preview, pausing, opening help and resuming keep the current layout. Each application launch seeds its own generator from the platform's high-resolution clock.
+Each application launch seeds a new challenge from the platform's high-resolution clock. Each map derives its own random stream from that session seed: retries, campaign replays and returning to a map keep identical gaps for the whole application session. Restarting the application creates a new challenge. Gap widths narrow gradually while retaining room to react. Positions use a 5-degree grid and reachable continuations, validated for visibility and steering at each map's validation speed.
 
 Tab cycles smooth directional lighting (default), facet lighting, flat colors and hidden-line wireframe. Smooth lighting interpolates vertex intensities across each triangle using surface normals. Opaque walls hide rings and gap markers around corners in every mode; this is directional shading, without cast shadows. Drawing modes preserve collision rules and timing.
 
-The thirty courses contain 1,770 rings. Each successive course adds two rings; its distance grows with the required speed to retain a gradually increasing real-time budget. Closed figures require exactly one full lap; open courses last at least sixty seconds at 1x. Every cleared ring earns 100 points and each course clear adds 500. The campaign maximum is 192,000. Enter advances after a course clear, retries the current course after impact, and replays the campaign after the final result. Focus loss pauses an active run and releases steering. On the Web, audio starts after a game action. If the audio device fails, play continues silently.
+The thirty courses contain 1,770 rings. Each successive course adds two rings; its distance grows with the required speed to retain a gradually increasing real-time budget. Closed figures require exactly one full lap; open courses last at least sixty seconds at 1x. Each cleared ring earns 100 multiplied by the speed at the crossing (0.25x = 25, 1.5x = 150, 4x = 400). Earlier points never change when throttle changes. Each course clear adds a fixed 500 points. The theoretical campaign ceiling is 723,000 points; random layouts are not guaranteed safe at 4x. Enter advances after a course clear, retries the current course after impact, and replays the campaign after the final result. Focus loss pauses an active run and releases steering. On the Web, audio starts after a game action. If the audio device fails, play continues silently.
 
 Speed starts at 1x on each launch/retry/course and changes by 0.25x on press and every 125 ms while Up or Down is held. Steering stays at 240 degrees per real second. High speed makes gaps harder; slow down before blind bends. Pause, help and focus loss freeze the run.
 
@@ -65,8 +67,8 @@ release it and discard queued motion. The small M beside the speed readout
 indicates that mouse steering is enabled.
 
 Progress is saved immediately after a course clear. After clearing map 4,
-the next application launch selects map 4, not map 5. Arrow keys on the ready
-screen select earlier completed maps and return up to the highest completed
+the next application launch selects map 5. Arrow keys on the ready
+screen select earlier completed maps and return up to the next unlocked
 map; continuing after a clear still advances normally. Replaying earlier maps
 never lowers the saved milestone. Windows saves in the user's
 `VFUNC/PhaseRunner` preference directory, DOS uses `PROGRESS.SAV` beside the
@@ -115,3 +117,40 @@ build_dist.bat
 - [Original snapshot hashes](docs/original-sha256.txt)
 
 Original application, scenes and fEval by **Kamil Korolkiewicz**. See [NOTICE](NOTICE.txt) and the original Polish credits in [README.TXT](original-game/README.TXT).
+
+## Medals, records and configuration
+
+Bronze rewards completing a course. Nominal points are
+`ring count * 100 * required speed + 500`. Silver requires 125% of nominal
+points and gold 150%, rounded up to whole points. Both thresholds are capped
+at `ring count * 400 + 500`, so a completed run crossing every gate at 4x
+always earns gold. Maps 27-30 use this gold cap. The fixed completion bonus
+is included when calculating both percentages and the maximum.
+A rotating, shallow convex 3D medal appears only after course completion;
+Tab selects smooth lighting, facet lighting, flat fill or hidden-line wireframe.
+The ready screen shows the best medal name, highest completed-run
+score and fastest completion time. These records are independent and persist
+across application sessions; each session has a new layout, so they are overall
+personal records rather than comparisons against an identical course seed.
+
+Map 1 offers a three-page flight school before launch until the first successful
+completion of map 1. Enter/Space (or the web Start button) advances lessons;
+Escape closes them. Later maps do not show flight school. Deleting the config
+restores it, independently of the existing campaign progress file.
+
+`CONFIG.CFG` stores mouse steering (F3), sound (F2), drawing mode (Tab), desktop
+fullscreen (F11), camera mode (F4), tutorial completion and all map records. Windows and DOS store it beside the executable, and web in local storage
+under `vfunc.config.v1`. Settings are saved immediately when changed; records are
+saved on completion. Missing configuration uses defaults and invalid fields are
+ignored. Existing `progress.sav`/`PROGRESS.SAV` remains compatible.
+
+Collision results show the ring number, angular miss beyond safe clearance and
+crossing speed. Timeout results show completed distance and pacing advice.
+
+F4 switches between the original fixed camera and a ship-follow view. The
+follow view rolls the camera around the forward axis using the actual ship
+rail (including twisted sections), then follows its radial offset to keep the
+ship at the bottom center. The tunnel rotates around the player; HUD and result
+panels stay upright. This is a presentation option: collision angles, controls,
+random layouts, scores and timing are unchanged. `follow_camera` is saved in
+`CONFIG.CFG` (or browser local storage); missing values use the fixed camera.

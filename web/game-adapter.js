@@ -85,7 +85,7 @@ window.addEventListener('keydown', event => {
     }
 }, {capture: true});
 canvas.addEventListener('keydown', event => {
-    if (['Tab', 'F1', 'F11', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)) event.preventDefault();
+    if (['Tab', 'F1', 'F2', 'F3', 'F4', 'F11', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)) event.preventDefault();
     if (event.key === 'F11' && !event.repeat) fullscreen();
 });
 

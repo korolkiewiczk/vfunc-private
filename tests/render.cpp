@@ -21,6 +21,15 @@ Frame render(const Game& game, const Mesh& mesh, DrawMode mode) {
     drawScene(canvas, game, mesh, buildRingShapes(game.level()), Controls::Windows, mode);
     return frame;
 }
+struct ShipProbe final : Canvas {
+    Point nose{};
+    bool found=false;
+    void triangle(Point a,Point,Point,Color color) override {
+        if (color==White) { nose=a; found=true; }
+    }
+    void smoothTriangle(Point,Point,Point,Color,float,float,float) override {}
+    void rect(int,int,int,int,Color) override {}
+};
 int hazards(const Frame& frame) {
     int total = 0;
     for (int y = 27; y < 175; ++y)
@@ -54,6 +63,28 @@ int main(int argc, char** argv) {
         for (int col = 0; col <= bend.around; ++col)
             bend.vertices[row * (bend.around + 1) + col].x += offset;
     }
+    Config following; following.followCamera=true;
+    for (unsigned level=0;level<levelCount;++level) {
+        const auto mesh=sampleSurface(read(levels[level].surface),surfaceSides,surfaceRows);
+        check(mesh.has_value(),"camera test surface loads");
+        Game flight(42); flight.selectLevel(level); flight.act(Action::Start);
+        for (int quarter=0;quarter<4;++quarter) {
+            for (int tick=0;tick<45;++tick) flight.advance(8333334,1);
+            for (auto mode:{DrawMode::Smooth,DrawMode::Lit,DrawMode::Flat,DrawMode::Wireframe}) {
+                ShipProbe probe;
+                drawScene(probe,flight,*mesh,buildRingShapes(flight.level()),Controls::Windows,mode,0,true,&following);
+                check(probe.found && std::abs(probe.nose.x-160)<.01 && std::abs(probe.nose.y-149)<.01,"follow camera anchors ship at bottom across angles, surfaces and Tab modes");
+            }
+            if (level==0 && quarter==0) {
+                for (int follow=0;follow<2;++follow) {
+                    Frame frame{}; IndexedCanvas target(frame.data(),width);
+                    following.followCamera=follow;
+                    drawScene(target,flight,*mesh,buildRingShapes(flight.level()),Controls::Windows,DrawMode::Smooth,0,true,&following);
+                    save(std::filesystem::path(argv[2])/(follow ? "camera-follow.ppm" : "camera-fixed.ppm"),frame);
+                }
+            }
+        }
+    }
     Game game;
     game.act(Action::Start);
     for (auto mode : {DrawMode::Smooth, DrawMode::Lit, DrawMode::Flat, DrawMode::Wireframe}) {
@@ -68,10 +99,60 @@ int main(int argc, char** argv) {
     reroll.act(Action::Start);
     const auto retryShapes = buildRingShapes(reroll.level());
     const auto retryFrame = render(reroll,*straight,DrawMode::Lit);
-    check(initialShapes[0].gap != retryShapes[0].gap && initialFrame != retryFrame,
-          "renderer must use the current attempt's randomized openings");
+    check(initialShapes[0].gap == retryShapes[0].gap && initialFrame == retryFrame,
+          "renderer must preserve this session's openings");
     save(std::filesystem::path(argv[2]) / "gaps-first.ppm",initialFrame);
     save(std::filesystem::path(argv[2]) / "gaps-retry.ppm",retryFrame);
+    Config player;
+    for (int page=1;page<=3;++page) {
+        Frame frame{}; IndexedCanvas canvas(frame.data(),width);
+        drawScene(canvas,game,*straight,buildRingShapes(game.level()),Controls::Windows,DrawMode::Smooth,1,true,&player,page);
+        save(std::filesystem::path(argv[2]) / ("tutorial-"+std::to_string(page)+".ppm"),frame);
+    }
+    for (int quarters : {4,6,7}) {
+        Game winner(13); winner.selectLevel(9); winner.act(Action::Start); winner.wheelSpeed(quarters-4);
+        while(winner.state()==State::Running) {
+            const double delta=winner.passed()<winner.level().gateCount ? angleDelta(winner.angle(),winner.level().gates[winner.passed()].angle) : 0;
+            winner.advance(8333334,delta>1 ? 1 : delta<-1 ? -1 : 0);
+        }
+        check(winner.state()==State::Complete,"medal render fixture clears");
+        player.record(winner);
+        Frame frame{}; IndexedCanvas canvas(frame.data(),width);
+        drawScene(canvas,winner,*straight,buildRingShapes(winner.level()),Controls::Windows,DrawMode::Smooth,1,true,&player);
+        save(std::filesystem::path(argv[2]) / ("medal-"+std::to_string(Config::medalFor(winner))+".ppm"),frame);
+        if (quarters==7) {
+            std::array<Frame,4> modes{};
+            for (int m=0;m<4;++m) {
+                IndexedCanvas target(modes[m].data(),width);
+                drawScene(target,winner,*straight,buildRingShapes(winner.level()),Controls::Windows,static_cast<DrawMode>(m),1,true,&player);
+                save(std::filesystem::path(argv[2]) / ("medal-mode-"+std::to_string(m)+".ppm"),modes[m]);
+            }
+            for (int m=1;m<4;++m) {
+                bool distinct=false;
+                for (int y=84;y<140;++y) for (int x=48;x<101;++x)
+                    distinct|=modes[m][y*width+x]!=modes[0][y*width+x];
+                check(distinct,"medal responds to Tab shading mode");
+            }
+            for (int angle=0;angle<12;++angle) {
+                Frame turn{}; IndexedCanvas target(turn.data(),width);
+                drawScene(target,winner,*straight,buildRingShapes(winner.level()),Controls::Windows,DrawMode::Smooth,angle*.75,true,&player);
+                for (int y=0;y<height;++y) for (int x=0;x<width;++x)
+                    if (x<48 || x>100 || y<84 || y>140)
+                        check(turn[y*width+x]==frame[y*width+x],"animated medal stays within its result-panel slot");
+            }
+        }
+    }
+    Game ready(13); ready.selectLevel(9);
+    Frame recordFrame{}; IndexedCanvas recordCanvas(recordFrame.data(),width);
+    drawScene(recordCanvas,ready,*straight,buildRingShapes(ready.level()),Controls::Windows,DrawMode::Smooth,1,true,&player);
+    save(std::filesystem::path(argv[2]) / "map-record.ppm",recordFrame);
+    Frame failure{}; IndexedCanvas failureCanvas(failure.data(),width);
+    while(ready.state()!=State::Failed) {
+        if(ready.state()==State::Ready) ready.act(Action::Start);
+        ready.advance(250000000,0,1);
+    }
+    drawScene(failureCanvas,ready,*straight,buildRingShapes(ready.level()),Controls::Windows,DrawMode::Smooth,1,true,&player);
+    save(std::filesystem::path(argv[2]) / "failure-detail.ppm",failure);
     const auto lit = render(game, *straight, DrawMode::Lit);
     const auto smooth = render(game, *straight, DrawMode::Smooth);
     const auto flat = render(game, *straight, DrawMode::Flat);

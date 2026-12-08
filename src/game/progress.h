@@ -8,7 +8,7 @@ namespace phase {
 class Progress {
 public:
     unsigned completed() const { return completed_; }
-    unsigned startLevel() const { return completed_ ? completed_-1 : 0; }
+    unsigned startLevel() const { return std::min(completed_,levelCount-1); }
     bool recordCompletion(unsigned level) {
         if (level>=levelCount || level+1<=completed_) return false;
         completed_=level+1;

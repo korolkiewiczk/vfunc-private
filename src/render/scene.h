@@ -2,6 +2,7 @@
 
 #include "core/surface.h"
 #include "game/game.h"
+#include "game/config.h"
 #include "render/canvas.h"
 
 namespace phase {
@@ -21,7 +22,7 @@ using RingShapes = std::array<RingShape, maxGates>;
 enum class DrawMode { Smooth, Lit, Flat, Wireframe };
 enum class Controls { Windows, Dos, Web };
 RingShapes buildRingShapes(const Level& level);
-void drawScene(Canvas& canvas, const Game& game, const Mesh& tunnel, const RingShapes& rings, Controls controls, DrawMode mode = DrawMode::Smooth, double animationSeconds = 0, bool mouseEnabled = true);
+void drawScene(Canvas& canvas, const Game& game, const Mesh& tunnel, const RingShapes& rings, Controls controls, DrawMode mode = DrawMode::Smooth, double animationSeconds = 0, bool mouseEnabled = true, const Config* config = nullptr, int tutorialPage = 0);
 
 }
 

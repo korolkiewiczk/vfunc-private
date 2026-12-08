@@ -25,6 +25,7 @@ bool reachable(unsigned level, unsigned gate, double from, int candidate) {
 }
 
 Game::Game(std::uint32_t seed) : randomState_(seed ? seed : 0x6d2b79f5u) {
+    sessionSeed_ = randomState_;
     generateCourse();
 }
 
@@ -42,11 +43,11 @@ std::uint32_t Game::randomBelow(std::uint32_t count) {
 }
 
 void Game::generateCourse() {
-    const Level previous = course_;
-    const bool retry = generatedLevel_ == level_;
+    // Per-map streams depend only on this application session, never navigation.
+    randomState_ = sessionSeed_ ^ (0x9e3779b9u * (level_+1));
+    if (!randomState_) randomState_=0x6d2b79f5u;
     course_ = levels[level_];
     ++patternRevision_;
-    generatedLevel_ = level_;
 
     // Look ahead through the entire course. A locally valid random choice
     // must also admit a valid continuation through all remaining rings.
@@ -76,14 +77,6 @@ void Game::generateCourse() {
         // Retain the authored course if future edited assets invalidate them.
         assert(count && "No viable random course; regenerate gap options");
         if (!count) { course_ = levels[level_]; return; }
-        if (retry && count > 1) {
-            for (unsigned i = 0; i < count; ++i) {
-                if (choices[i] * 5.0 == previous.gates[gate].angle) {
-                    choices[i] = choices[--count];
-                    break;
-                }
-            }
-        }
         from = choices[randomBelow(count)] * 5.0;
         course_.gates[gate].angle = from;
     }

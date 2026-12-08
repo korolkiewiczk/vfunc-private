@@ -69,12 +69,13 @@ public:
     double scheduleBalance() const { return progress() - elapsedTicks_ / timeLimitTicks(); }
     bool timedOut() const { return failureReason_ == FailureReason::TimeLimit; }
     FailureReason failureReason() const { return failureReason_; }
+    double impactMiss() const { return impactMiss_; }
     double angle() const { return angle_; }
     unsigned passed() const { return passed_; }
     unsigned levelIndex() const { return level_; }
     const Level& level() const { return course_; }
     bool campaignComplete() const { return state_ == State::Complete && level_ + 1 == levelCount; }
-    int levelScore() const { return passed_ * pointsPerRing + (state_ == State::Complete ? completionBonus : 0); }
+    int levelScore() const { return ringScore_ + (state_ == State::Complete ? completionBonus : 0); }
     int score() const { return bankedScore_ + levelScore(); }
 
 private:
@@ -86,7 +87,6 @@ private:
     Level course_{};
     std::uint32_t randomState_;
     std::uint64_t patternRevision_ = 0;
-    unsigned generatedLevel_ = levelCount;
     State state_ = State::Ready;
     bool help_ = false;
     // Exact quarter-tick positions support 0.25x without losing distance.
@@ -101,6 +101,9 @@ private:
     unsigned passed_ = 0;
     unsigned level_ = 0;
     int bankedScore_ = 0;
+    int ringScore_ = 0;
+    std::uint32_t sessionSeed_ = 8;
+    double impactMiss_ = 0;
     std::uint64_t remainder_ = 0;
 };
 

@@ -145,7 +145,8 @@
       "targets": [
         "coretest",
         "rendertest",
-        "randomtest"
+        "randomtest",
+        "inputtest"
       ]
     },
     {
@@ -154,7 +155,8 @@
       "targets": [
         "coretest",
         "rendertest",
-        "randomtest"
+        "randomtest",
+        "inputtest"
       ]
     }
   ]

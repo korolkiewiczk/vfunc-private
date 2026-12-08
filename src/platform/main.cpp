@@ -118,6 +118,8 @@ private:
 struct App {
     Game game;
     Progress progress;
+    Config config;
+    int tutorialPage=0;
     bool mouseEnabled=true;
     DrawMode drawMode = DrawMode::Smooth;
     std::array<Mesh, levelCount> meshes{};
@@ -148,6 +150,12 @@ struct App {
         SDL_DestroyWindow(window);
     }
 
+    void persistConfig() {
+        config.mouse=mouseEnabled;
+        config.drawMode=static_cast<int>(drawMode);
+        if (!saveConfig(config)) SDL_Log("Could not save configuration: %s",SDL_GetError());
+    }
+
     void syncMouse() {
         const bool capture=mouseEnabled && focused && game.state()==State::Running && !game.help();
         if (window && SDL_GetWindowRelativeMouseMode(window)!=capture)
@@ -161,6 +169,7 @@ struct App {
                                     static_cast<int>(progress.startLevel()));
         if (target==static_cast<int>(game.levelIndex())) return;
         game.selectLevel(static_cast<unsigned>(target));
+        tutorialPage=0;
         keys.fill(false);
         left=right=faster=slower=false;
         dirty=true;
@@ -169,7 +178,7 @@ struct App {
 
     void tick(Uint64 now) {
         constexpr Uint64 previewInterval=controls==Controls::Dos ? 100000000 : 33333333;
-        if (focused && game.state()==State::Ready && !game.help() && now/previewInterval != previewFrame) {
+        if (focused && (game.state()==State::Ready || game.state()==State::Complete) && !game.help() && now/previewInterval != previewFrame) {
             previewFrame=now/previewInterval;
             dirty=true;
         }
@@ -185,8 +194,9 @@ struct App {
             if (game.state()==State::Complete && progress.recordCompletion(game.levelIndex())) {
                 if (!saveProgress(progress)) SDL_Log("Could not save campaign progress: %s",SDL_GetError());
             }
+            if (game.state()==State::Complete) { config.record(game); persistConfig(); }
             if (game.state()!=before) syncMouse();
-            if (sound) {
+            if (sound && config.sound) {
                 if (game.state() == State::Failed) sound->play(2);
                 else if (game.state() == State::Complete) sound->play(3);
                 else if (game.passed() != passed) sound->play(1);
@@ -206,6 +216,13 @@ struct App {
     }
 
     void action(Action action) {
+        if (tutorialPage && action==Action::Pause && !game.help()) { tutorialPage=0; dirty=true; return; }
+        if (action==Action::Start && game.state()==State::Ready && !game.help() &&
+            game.levelIndex()==0 && !config.tutorialComplete) {
+            if (tutorialPage<3) { ++tutorialPage; dirty=true; return; }
+            tutorialPage=0;
+        }
+        if (action==Action::PreviousLevel || action==Action::NextLevel) tutorialPage=0;
         const auto previous = game.state();
         game.act(action);
         syncMouse();
@@ -215,8 +232,10 @@ struct App {
         }
         dirty = true;
         if (previous != State::Running && previous != State::Paused && game.state() == State::Running) {
-            if (!sound) sound = std::make_unique<Sound>();
-            sound->play(0);
+            if (config.sound) {
+                if (!sound) sound = std::make_unique<Sound>();
+                sound->play(0);
+            }
             clock = SDL_GetTicksNS();
         }
     }
@@ -229,16 +248,16 @@ struct App {
 #ifdef __DJGPP__
         if (!SDL_LockSurface(surface)) return false;
         IndexedCanvas canvas(surface->pixels, surface->pitch,true);
-        drawScene(canvas, game, meshes[game.levelIndex()], rings, controls, drawMode, clock/1e9,mouseEnabled);
-        if (game.state()==State::Ready && !game.help())
+        drawScene(canvas, game, meshes[game.levelIndex()], rings, controls, drawMode, clock/1e9,mouseEnabled,&config,tutorialPage);
+        if (game.state()==State::Ready && !game.help() && !tutorialPage)
             preview.drawIndexed(canvas,game.levelIndex(),meshes[game.levelIndex()],game.level().surfacePeriod,clock/1e9);
         SDL_UnlockSurface(surface);
         return SDL_UpdateWindowSurface(window);
 #else
         if (!SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255) || !SDL_RenderClear(renderer)) return false;
-        drawScene(canvas, game, meshes[game.levelIndex()], rings, controls, drawMode, clock/1e9,mouseEnabled);
+        drawScene(canvas, game, meshes[game.levelIndex()], rings, controls, drawMode, clock/1e9,mouseEnabled,&config,tutorialPage);
         if (!canvas.draw(renderer)) return false;
-        if (game.state()==State::Ready && !game.help()) {
+        if (game.state()==State::Ready && !game.help() && !tutorialPage) {
             int w,h;
             if (!SDL_GetRenderOutputSize(renderer,&w,&h)) return false;
             const float scale=std::min(w/static_cast<float>(width),h/static_cast<float>(height));
@@ -291,7 +310,7 @@ bool setPresentation(App& app) {
 
 SDL_AppResult SDL_AppInit(void** state, int, char**) {
     auto app = std::make_unique<App>();
-    SDL_SetAppMetadata("VFUNC: Phase Runner", "1.6.0", "org.vfunc.phase-runner");
+    SDL_SetAppMetadata("VFUNC: Phase Runner", "1.7.0", "org.vfunc.phase-runner");
 #ifdef __DJGPP__
     SDL_SetHint(SDL_HINT_DOS_ALLOW_DIRECT_FRAMEBUFFER, "1");
     SDL_SetHint(SDL_HINT_MAIN_CALLBACK_RATE, "30");
@@ -314,6 +333,9 @@ SDL_AppResult SDL_AppInit(void** state, int, char**) {
 
     const Uint64 entropy = SDL_GetPerformanceCounter() ^ SDL_GetTicksNS();
     app->game = Game(static_cast<std::uint32_t>(entropy) ^ static_cast<std::uint32_t>(entropy >> 32));
+    app->config=loadConfig();
+    app->mouseEnabled=app->config.mouse;
+    app->drawMode=static_cast<DrawMode>(app->config.drawMode);
     app->progress=loadProgress();
     app->game.selectLevel(app->progress.startLevel());
 
@@ -355,6 +377,10 @@ SDL_AppResult SDL_AppInit(void** state, int, char**) {
     if (!app->renderer || !setPresentation(*app)) return fail(*app, "Could not initialize the renderer.");
     if (!web) SDL_SetRenderVSync(app->renderer, 1);
 #endif
+#ifndef __DJGPP__
+    if (!web && app->config.fullscreen) SDL_SetWindowFullscreen(app->window,true);
+#endif
+    app->persistConfig();
     app->clock = SDL_GetTicksNS();
     *state = app.release();
 #ifdef __EMSCRIPTEN__
@@ -419,14 +445,28 @@ SDL_AppResult SDL_AppEvent(void* state, SDL_Event* event) {
             break;
         case SDL_SCANCODE_TAB:
             app.drawMode = static_cast<DrawMode>((static_cast<int>(app.drawMode) + 1) % 4);
+            app.persistConfig();
             app.dirty = true;
             break;
         case SDL_SCANCODE_RETURN:
         case SDL_SCANCODE_SPACE: app.action(Action::Start); break;
         case SDL_SCANCODE_ESCAPE: app.action(Action::Pause); break;
         case SDL_SCANCODE_F1: app.action(Action::Help); break;
+        case SDL_SCANCODE_F2:
+            app.config.sound=!app.config.sound;
+            if (!app.config.sound) app.sound.reset();
+            else if (app.game.state()==State::Running) app.sound=std::make_unique<Sound>();
+            app.persistConfig();
+            app.dirty=true;
+            break;
+        case SDL_SCANCODE_F4:
+            app.config.followCamera=!app.config.followCamera;
+            app.persistConfig();
+            app.dirty=true;
+            break;
         case SDL_SCANCODE_F3:
             app.mouseEnabled=!app.mouseEnabled;
+            app.persistConfig();
             app.game.clearMouseMotion();
             app.syncMouse();
             app.dirty=true;
@@ -436,6 +476,8 @@ SDL_AppResult SDL_AppEvent(void* state, SDL_Event* event) {
         case SDL_SCANCODE_F11:
             if (!web) {
                 SDL_SetWindowFullscreen(app.window, !(SDL_GetWindowFlags(app.window) & SDL_WINDOW_FULLSCREEN));
+                app.config.fullscreen=(SDL_GetWindowFlags(app.window) & SDL_WINDOW_FULLSCREEN)!=0;
+                app.persistConfig();
                 setPresentation(app);
                 app.dirty = true;
             }
@@ -486,6 +528,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void phase_input(int action, int down) {
     case 8:
         if (down && app.focused) {
             app.drawMode = static_cast<DrawMode>((static_cast<int>(app.drawMode) + 1) % 4);
+            app.persistConfig();
             app.dirty = true;
         }
         break;
