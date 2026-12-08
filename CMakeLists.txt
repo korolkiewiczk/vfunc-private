@@ -41,6 +41,9 @@ if(VFUNC_APP)
     add_executable(appinputtest EXCLUDE_FROM_ALL tests/app_input.cpp src/render/canvas.cpp
       src/render/scene.cpp src/render/track_preview.cpp)
     target_link_libraries(appinputtest PRIVATE phase_core SDL3::SDL3)
+    add_executable(fontnativetest EXCLUDE_FROM_ALL tests/font_native.cpp src/render/canvas.cpp
+      src/render/scene.cpp src/render/track_preview.cpp)
+    target_link_libraries(fontnativetest PRIVATE phase_core SDL3::SDL3)
   endif()
   target_link_libraries(vfunc PRIVATE phase_core SDL3::SDL3)
   set_target_properties(vfunc PROPERTIES OUTPUT_NAME VFUNC)

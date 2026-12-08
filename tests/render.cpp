@@ -49,6 +49,36 @@ void save(const std::filesystem::path& path, const Frame& frame) {
 }
 int main(int argc, char** argv) {
     check(argc == 3, "assets/output arguments required");
+    // Check layout using the public text API, including the formerly missing
+    // lowercase/punctuation and the longest existing panel labels.
+    check(Canvas::textWidth("") == 0, "empty labels have zero width");
+    check(Canvas::textWidth("CAMPAIGN CLEAR",2) <= 224, "longest heading fits panel");
+    check(Canvas::textWidth("RETRIES KEEP THIS SESSION'S GAPS") <= 224,
+          "tutorial text fits panel with proportional font");
+    for (char digit='0';digit<='9';++digit)
+        check(Canvas::textWidth(std::string(6,digit)) == Canvas::textWidth("000000"),
+              "tabular scores and timers retain their width");
+    check(Canvas::textWidth("SLOW DOWN BEFORE HARD TURNS") <= 216,
+          "collision advice fits with panel side padding");
+    check(Canvas::textWidth("MAP 2/30 ELLIPSE",.8f)<Canvas::textWidth("MAP 2/30 ELLIPSE"),
+          "compact map caption uses smaller metrics");
+    Frame alphabet{}; IndexedCanvas fontCanvas(alphabet.data(),width);
+    for (int code=33;code<127;++code) {
+        alphabet.fill(Void);
+        const std::string label(1,static_cast<char>(code));
+        fontCanvas.centered(40,label,White,2);
+        int left=width,right=0;
+        for (int y=0;y<height;++y) for (int x=0;x<width;++x)
+            if (alphabet[y*width+x]!=Void) { left=std::min(left,x); right=std::max(right,x+1); }
+        check(left<right,"all printable ASCII symbols have visible glyphs");
+        check(std::abs(left-(width-right))<=3,"glyphs center within pixel rounding");
+        check(right-left <= Canvas::textWidth(label,2),"measured text bounds contain ink");
+    }
+    alphabet.fill(Panel);
+    fontCanvas.text(10,10,"PHASE RUNNER 0123456789",White,2);
+    check(std::any_of(alphabet.begin(),alphabet.end(),[](auto p) {
+        return p>=FontShade && p<FontShade+3;
+    }),"filtered DOS glyphs use intermediate coverage shades");
     const auto read = [&](const char* name) {
         std::ifstream file(std::filesystem::path(argv[1]) / name);
         return std::string{std::istreambuf_iterator<char>(file), {}};
@@ -103,6 +133,18 @@ int main(int argc, char** argv) {
           "renderer must preserve this session's openings");
     save(std::filesystem::path(argv[2]) / "gaps-first.ppm",initialFrame);
     save(std::filesystem::path(argv[2]) / "gaps-retry.ppm",retryFrame);
+    Game fontReady;
+    Config fontConfig;
+    fontConfig.tutorialComplete=true;
+    Frame fontFrame{}; IndexedCanvas fontTarget(fontFrame.data(),width,true);
+    const auto fontRings=buildRingShapes(fontReady.level());
+    drawScene(fontTarget,fontReady,*straight,fontRings,Controls::Dos,DrawMode::Smooth,0,true,&fontConfig);
+    TrackPreview fontPreview(true);
+    fontPreview.drawIndexed(fontTarget,0,*straight,fontReady.level().surfacePeriod,0);
+    save(std::filesystem::path(argv[2])/"font-ready-dos.ppm",fontFrame);
+    fontReady.act(Action::Help);
+    drawScene(fontTarget,fontReady,*straight,fontRings,Controls::Dos,DrawMode::Smooth,0,true,&fontConfig);
+    save(std::filesystem::path(argv[2])/"font-help-dos.ppm",fontFrame);
     Config player;
     for (int page=1;page<=3;++page) {
         Frame frame{}; IndexedCanvas canvas(frame.data(),width);

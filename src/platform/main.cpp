@@ -5,6 +5,10 @@
 #include "render/scene.h"
 #include "platform/progress.h"
 #include "render/track_preview.h"
+#ifndef __DJGPP__
+#include "render/tex_font.h"
+#include "render/tex_font_atlas.h"
+#endif
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
@@ -33,7 +37,7 @@ constexpr bool web = controls == Controls::Web;
 #ifndef __DJGPP__
 class GeometryCanvas final : public Canvas {
 public:
-    GeometryCanvas() { vertices.reserve(32000); }
+    GeometryCanvas() { vertices.reserve(32000); labels.reserve(512); }
     bool nativePreview() const override { return true; }
 
     void triangle(Point a, Point b, Point c, Color color) override {
@@ -57,6 +61,20 @@ public:
         quad({left, top}, {left + w, top}, {left + w, top + h}, {left, top + h}, color);
     }
 
+    void text(int x,int y,std::string_view value,Color color,float scale=1) override {
+        if (scale<=0) return;
+        float pen=static_cast<float>(x);
+        for (unsigned char ch:value) {
+            const auto& glyph=texfont::glyph(ch);
+            if (glyph.width) labels.push_back({
+                {static_cast<float>(glyph.x),static_cast<float>(glyph.y),
+                 static_cast<float>(glyph.width*texfont::factor),static_cast<float>(texfont::height*texfont::factor)},
+                {pen,static_cast<float>(y),
+                 static_cast<float>(glyph.width*scale),static_cast<float>(texfont::height*scale)},color});
+            pen+=glyph.advance*scale;
+        }
+    }
+
     bool draw(SDL_Renderer* renderer) {
         int w,h;
         if (!SDL_GetRenderOutputSize(renderer,&w,&h)) return false;
@@ -66,14 +84,40 @@ public:
             vertex.position.x=left+vertex.position.x*scale;
             vertex.position.y=top+vertex.position.y*scale;
         }
-        const bool ok = SDL_RenderGeometry(renderer, nullptr, vertices.data(),
+        bool ok = SDL_RenderGeometry(renderer, nullptr, vertices.data(),
                                            static_cast<int>(vertices.size()), nullptr, 0);
         vertices.clear();
+        if (!labels.empty() && ok) {
+            if (!fontTexture) {
+                fontTexture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,
+                                              texfont::atlasWidth,texfont::atlasHeight);
+                if (!fontTexture) { labels.clear(); return false; }
+                std::vector<std::uint8_t> pixels(texfont::atlasWidth*texfont::atlasHeight*4,255);
+                for (std::size_t i=0;i<sizeof(texfont::atlasAlpha);++i) pixels[i*4+3]=texfont::atlasAlpha[i];
+                ok=SDL_UpdateTexture(fontTexture,nullptr,pixels.data(),texfont::atlasWidth*4) &&
+                   SDL_SetTextureBlendMode(fontTexture,SDL_BLENDMODE_BLEND) &&
+                   SDL_SetTextureScaleMode(fontTexture,SDL_SCALEMODE_LINEAR);
+            }
+            // HUD and overlay labels sit above the completed panel geometry.
+            for (const auto& glyph:labels) {
+                if (!ok) break;
+                const auto color=palette[glyph.color];
+                SDL_FRect destination{left+glyph.destination.x*scale,top+glyph.destination.y*scale,
+                                      glyph.destination.w*scale,glyph.destination.h*scale};
+                ok=SDL_SetTextureColorMod(fontTexture,color.r,color.g,color.b) &&
+                   SDL_RenderTexture(renderer,fontTexture,&glyph.source,&destination);
+            }
+        }
+        labels.clear();
         return ok;
     }
 
 private:
     std::vector<SDL_Vertex> vertices;
+    struct Label { SDL_FRect source,destination; Color color; };
+    std::vector<Label> labels;
+    // SDL_DestroyRenderer owns and releases its textures.
+    SDL_Texture* fontTexture=nullptr;
 };
 #endif
 
@@ -245,19 +289,24 @@ struct App {
             rings = buildRingShapes(game.level());
             cachedPattern = game.patternRevision();
         }
+        const bool nextPreview = game.state()==State::Complete && !game.campaignComplete();
+        const bool showPreview = (game.state()==State::Ready && !game.help() && !tutorialPage) || nextPreview;
+        const unsigned previewLevel = game.levelIndex() + (nextPreview ? 1 : 0);
+        const int previewX = nextPreview ? 220 : 142;
+        const int previewY = nextPreview ? 100 : 88;
 #ifdef __DJGPP__
         if (!SDL_LockSurface(surface)) return false;
         IndexedCanvas canvas(surface->pixels, surface->pitch,true);
         drawScene(canvas, game, meshes[game.levelIndex()], rings, controls, drawMode, clock/1e9,mouseEnabled,&config,tutorialPage);
-        if (game.state()==State::Ready && !game.help() && !tutorialPage)
-            preview.drawIndexed(canvas,game.levelIndex(),meshes[game.levelIndex()],game.level().surfacePeriod,clock/1e9);
+        if (showPreview)
+            preview.drawIndexed(canvas,previewLevel,meshes[previewLevel],levels[previewLevel].surfacePeriod,clock/1e9,previewX,previewY);
         SDL_UnlockSurface(surface);
         return SDL_UpdateWindowSurface(window);
 #else
         if (!SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255) || !SDL_RenderClear(renderer)) return false;
         drawScene(canvas, game, meshes[game.levelIndex()], rings, controls, drawMode, clock/1e9,mouseEnabled,&config,tutorialPage);
         if (!canvas.draw(renderer)) return false;
-        if (game.state()==State::Ready && !game.help() && !tutorialPage) {
+        if (showPreview) {
             int w,h;
             if (!SDL_GetRenderOutputSize(renderer,&w,&h)) return false;
             const float scale=std::min(w/static_cast<float>(width),h/static_cast<float>(height));
@@ -270,9 +319,9 @@ struct App {
                 SDL_SetTextureScaleMode(previewTexture,SDL_SCALEMODE_LINEAR);
                 previewWidth=pw; previewHeight=ph;
             }
-            const auto& pixels=preview.render(game.levelIndex(),meshes[game.levelIndex()],game.level().surfacePeriod,clock/1e9,pw,ph);
+            const auto& pixels=preview.render(previewLevel,meshes[previewLevel],levels[previewLevel].surfacePeriod,clock/1e9,pw,ph);
             if (!SDL_UpdateTexture(previewTexture,nullptr,pixels.data(),pw*4)) return false;
-            const SDL_FRect destination{(w-width*scale)*.5f+142*scale,(h-height*scale)*.5f+88*scale,
+            const SDL_FRect destination{(w-width*scale)*.5f+previewX*scale,(h-height*scale)*.5f+previewY*scale,
                                         static_cast<float>(pw),static_cast<float>(ph)};
             if (!SDL_RenderTexture(renderer,previewTexture,nullptr,&destination)) return false;
         }

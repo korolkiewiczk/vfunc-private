@@ -11,7 +11,7 @@ public:
     explicit TrackPreview(bool lowDetail=false) : lowDetail_(lowDetail) {}
     const std::vector<std::uint8_t>& render(unsigned level, const Mesh& section,
                                           double period, double seconds, int width, int height);
-    void drawIndexed(Canvas& canvas,unsigned level,const Mesh& section,double period,double seconds);
+    void drawIndexed(Canvas& canvas,unsigned level,const Mesh& section,double period,double seconds,int x=142,int y=88);
 private:
     bool lowDetail_;
     unsigned cachedLevel_ = 100;

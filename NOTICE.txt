@@ -11,3 +11,10 @@ TUNNEL.TXT is an exact copy of the supplied cylinder.txt scene.
 SDL3 is distributed under the zlib license. Binary releases include its
 license. Windows archives include the MinGW-w64 runtime notice, and DOS32
 includes the CWSDPMI documentation.
+
+Phase TeX Atlas, the game's bitmap font, is derived from Latin Modern Roman
+7 Bold by Boguslaw Jackowski and Janusz M. Nowacki, based on Computer Modern
+by Donald E. Knuth. Copyright 2003-2009 by B. Jackowski and J.M. Nowacki
+(on behalf of TeX Users Groups). Distributed under the GUST Font License
+and LPPL 1.3c or later; see GUSTLIC.TXT, LPPL.TXT and FONTINFO.TXT in binary
+packages, or assets/fonts/ in the source tree.

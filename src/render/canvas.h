@@ -17,7 +17,7 @@ enum Color : std::uint8_t {
     Amber, AmberDark, AmberLight, Red, Green, Violet, Purple,
     TealWall, TealPanel, TealRib, PlumWall, PlumPanel, BronzeWall, BronzePanel, BronzeRib,
     IndigoWall, IndigoPanel, IndigoRib, BaseCount, PreviewRed = BaseCount * 7,
-    Count = PreviewRed + 32
+    FontShade = PreviewRed + 32, Count = FontShade + 18
 };
 
 inline constexpr std::array<RGB, BaseCount> basePalette{{
@@ -30,6 +30,8 @@ inline constexpr std::array<RGB, BaseCount> basePalette{{
     {31, 17, 26}, {48, 25, 30}, {107, 57, 57},
     {18, 19, 46}, {30, 31, 68}, {66, 75, 135}
 }};
+
+inline constexpr std::array<Color,6> fontColors{{White,Muted,Cyan,Red,Green,AmberLight}};
 
 inline constexpr auto palette = [] {
     std::array<RGB, Count> result{};
@@ -50,6 +52,15 @@ inline constexpr auto palette = [] {
             static_cast<std::uint8_t>(3+150*highlight*highlight),
             static_cast<std::uint8_t>(6+130*highlight*highlight)};
     }
+    for (unsigned c=0;c<fontColors.size();++c) {
+        const auto ink=basePalette[fontColors[c]], bg=basePalette[Panel];
+        for (unsigned a=1;a<4;++a) {
+            result[FontShade+c*3+a-1]={
+                static_cast<std::uint8_t>((ink.r*a+bg.r*(4-a)+2)/4),
+                static_cast<std::uint8_t>((ink.g*a+bg.g*(4-a)+2)/4),
+                static_cast<std::uint8_t>((ink.b*a+bg.b*(4-a)+2)/4)};
+        }
+    }
     return result;
 }();
 static_assert(Count <= 256, "VGA palette overflow");
@@ -63,8 +74,9 @@ public:
     virtual void rect(int x, int y, int w, int h, Color color) = 0;
     void quad(Point a, Point b, Point c, Point d, Color color);
     void line(Point a, Point b, float width, Color color);
-    void text(int x, int y, std::string_view value, Color color, int scale = 1);
-    void centered(int y, std::string_view value, Color color, int scale = 1);
+    static int textWidth(std::string_view value, float scale = 1);
+    virtual void text(int x, int y, std::string_view value, Color color, float scale = 1);
+    void centered(int y, std::string_view value, Color color, float scale = 1);
 };
 
 class IndexedCanvas final : public Canvas {

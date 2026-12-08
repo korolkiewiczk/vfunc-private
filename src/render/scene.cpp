@@ -359,19 +359,19 @@ const char* medalName(unsigned tier) { return tier==3 ? "GOLD" : tier==2 ? "SILV
 void overlay(Canvas& canvas, const Game& game, Controls controls,double seconds,bool mouseEnabled,const Config* config,int tutorialPage,DrawMode mode) {
     if (game.help()) {
         panel(canvas, 27, 150, Cyan);
-        canvas.centered(37, "FLIGHT MANUAL", White, 2);
-        canvas.centered(58, config && config->followCamera ? "F4 CAMERA: SHIP FOLLOW" : "F4 CAMERA: FIXED", Cyan);
-        canvas.centered(70, "STEER THROUGH THE CYAN GAPS", Cyan);
-        canvas.centered(84, "LEFT RIGHT / A D   STEER", Muted);
-        canvas.centered(96, "MOUSE LEFT RIGHT   STEER", Muted);
-        canvas.centered(108, mouseEnabled ? "F3 MOUSE ON / F2 SOUND" : "F3 MOUSE OFF / F2 SOUND", Cyan);
-        canvas.centered(120, "ENTER / SPACE   START / RESUME", Muted);
-        canvas.centered(132, "ESC PAUSE / F1 HELP", Muted);
+        canvas.centered(33, "FLIGHT MANUAL", White, 2);
+        canvas.centered(54, config && config->followCamera ? "F4 CAMERA: SHIP FOLLOW" : "F4 CAMERA: FIXED", Cyan);
+        canvas.centered(66, "STEER THROUGH THE CYAN GAPS", Cyan);
+        canvas.centered(80, "LEFT RIGHT / A D   STEER", Muted);
+        canvas.centered(92, "MOUSE LEFT RIGHT   STEER", Muted);
+        canvas.centered(104, mouseEnabled ? "F3 MOUSE ON / F2 SOUND" : "F3 MOUSE OFF / F2 SOUND", Cyan);
+        canvas.centered(116, "ENTER / SPACE   START / RESUME", Muted);
+        canvas.centered(128, "ESC PAUSE / F1 HELP", Muted);
         const char* extra = controls == Controls::Web ? "LEFT / RIGHT BUTTONS    STEER" :
                             controls == Controls::Dos ? "Q QUIT" : "F11 FULLSCREEN / Q QUIT";
-        canvas.centered(144, "TAB SMOOTH / LIT / FLAT / WIRE", Cyan);
-        canvas.centered(156, "UP DOWN / WHEEL  SPEED", Cyan);
-        canvas.centered(168, extra, Muted);
+        canvas.centered(140, "TAB SMOOTH / LIT / FLAT / WIRE", Cyan);
+        canvas.centered(152, "UP DOWN / WHEEL  SPEED", Cyan);
+        canvas.centered(164, extra, Muted);
         return;
     }
     if (tutorialPage>0) {
@@ -398,21 +398,21 @@ void overlay(Canvas& canvas, const Game& game, Controls controls,double seconds,
     switch (game.state()) {
     case State::Ready: {
         panel(canvas, 43, 135, Cyan);
-        canvas.centered(53, trackChapter(game.levelIndex()), Cyan);
-        canvas.centered(70, "PHASE RUNNER", White, 2);
+        canvas.centered(49, trackChapter(game.levelIndex()), Cyan);
+        canvas.centered(66, "PHASE RUNNER", White, 2);
         if (!canvas.nativePreview()) trackPreview(canvas,game,seconds);
-        canvas.centered(116, game.level().name, Muted);
+        canvas.centered(112, game.level().name, Muted);
         char briefing[40];
         std::snprintf(briefing, sizeof(briefing), "LIMIT %.1fS  AVG %.2fX", game.timeLimitSeconds(), game.requiredAverageSpeed());
-        canvas.centered(132, briefing, Cyan);
-        canvas.centered(145, config && game.levelIndex()==0 && !config->tutorialComplete ? "ENTER FOR FLIGHT SCHOOL" : "ENTER TO LAUNCH", White);
-        canvas.centered(157, mouseEnabled ? "ARROWS MAP / F3 MOUSE ON" : "ARROWS MAP / F3 MOUSE OFF", Muted);
+        canvas.centered(128, briefing, Cyan);
+        canvas.centered(141, config && game.levelIndex()==0 && !config->tutorialComplete ? "ENTER FOR FLIGHT SCHOOL" : "ENTER TO LAUNCH", White);
+        canvas.centered(153, mouseEnabled ? "ARROWS MAP / F3 MOUSE ON" : "ARROWS MAP / F3 MOUSE OFF", Muted);
         if (config) {
             const auto& record=config->records[game.levelIndex()];
             char best[48];
             if (record.medal) std::snprintf(best,sizeof(best),"%s  BEST %d  %.2fS",medalName(record.medal),record.score,record.timeMs/1000.0);
             else std::snprintf(best,sizeof(best),"NO RECORD YET");
-            canvas.centered(169,best,record.medal ? AmberLight : Muted);
+            canvas.centered(165,best,record.medal ? AmberLight : Muted);
         }
         break;
     }
@@ -444,13 +444,20 @@ void overlay(Canvas& canvas, const Game& game, Controls controls,double seconds,
                 std::snprintf(detail,sizeof(detail),"FASTEST %.2FS",best.timeMs/1000.0);
                 canvas.text(102,121,detail,Muted);
             }
+            if (!game.campaignComplete()) {
+                const auto* name = levels[game.levelIndex()+1].name;
+                constexpr float labelScale = .65f;
+                const float nameScale = std::min(.65f, 60.0f / std::max(1, Canvas::textWidth(name)));
+                canvas.text(238-Canvas::textWidth("NEXT COURSE",labelScale)/2,82,"NEXT COURSE",Cyan,labelScale);
+                canvas.text(238-Canvas::textWidth(name,nameScale)/2,91,name,White,nameScale);
+            }
         } else {
             if (game.timedOut()) std::snprintf(detail,sizeof(detail),"FINISHED %d%% OF THE DISTANCE",static_cast<int>(100*game.progress()));
             else std::snprintf(detail,sizeof(detail),"RING %u  MISSED BY %.1F DEG",game.passed()+1,game.impactMiss());
             canvas.centered(94,detail,White);
             std::snprintf(detail,sizeof(detail),"SPEED %.2FX  NEXT RING %d PTS",game.speed(),static_cast<int>(100*game.speed()));
             canvas.centered(109,detail,Cyan);
-            canvas.centered(125,game.timedOut() ? "BUILD A GREEN PACE RESERVE" : "SLOW DOWN BEFORE THE HARD TURN",Muted);
+            canvas.centered(125,game.timedOut() ? "BUILD A GREEN PACE RESERVE" : "SLOW DOWN BEFORE HARD TURNS",Muted);
             canvas.centered(138,"RETRY KEEPS THE SAME OPENINGS",Muted);
         }
         canvas.centered(159,game.campaignComplete() ? "ENTER TO REPLAY" : won ? "ENTER FOR NEXT COURSE" : "ENTER TO RETRY",Cyan);
@@ -524,9 +531,9 @@ void drawScene(Canvas& canvas, const Game& game, const Mesh& mesh, const RingSha
     std::snprintf(status, sizeof(status), "%02d SEC", static_cast<int>(std::ceil(game.remainingSeconds())));
     canvas.centered(6, status, Cyan);
     std::snprintf(status, sizeof(status), "MAP %u/%u  %s", game.levelIndex() + 1, levelCount, level.name);
-    canvas.centered(17, status, Muted);
+    canvas.centered(16, status, Muted, .8f);
     std::snprintf(status, sizeof(status), "SCORE %05d", game.score());
-    canvas.text(248, 6, status, White);
+    canvas.text(width - 8 - Canvas::textWidth(status), 6, status, White);
     canvas.rect(0, height - 20, width, 20, Panel);
     canvas.rect(0, height - 20, width, 1, Edge);
     std::snprintf(status, sizeof(status), "%.2fX", game.speed());
@@ -543,7 +550,7 @@ void drawScene(Canvas& canvas, const Game& game, const Mesh& mesh, const RingSha
     const double balance=magnitude==0 ? 0 : rawBalance<0 ? -magnitude : magnitude;
     const Color balanceColor=balance>0 ? Green : balance<0 ? Red : Muted;
     std::snprintf(status, sizeof(status), "%+.1f%%", balance);
-    const int labelWidth=static_cast<int>(std::string_view(status).size())*6-1;
+    const int labelWidth=Canvas::textWidth(status);
     canvas.text(284-labelWidth/2, height - 17, status, balanceColor);
     // Zero is centered. Each half reaches full scale at a 25% budget margin.
     canvas.rect(256,height-7,56,4,Edge);

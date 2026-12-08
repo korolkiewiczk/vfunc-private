@@ -101,3 +101,58 @@ Windows XP SP3, physical DOS hardware, physical mobile devices, manual completio
 
 1.2 release delivery: PASS for fresh local packages and the project-specific release verifier (five archives, checksums, required assets, original bytes, Windows PE targets and web links). The aggregate verifier's preliminary shared-tooling sync check is BLOCKED by the pre-existing workspace package.py differing from the installed skill copy; shared tooling was not changed. The same verifier's verify(project, True) release checks ran separately and passed. Independent source bootstrap was not repeated for this incremental update.
 
+
+## 2026-12-08: LaTeX-style bitmap typography, revised atlas
+
+- PASS: unchanged core rules, random-course and input/progress suites from
+  the full core run. The old monochrome-only glyph assertion was updated to
+  recognize interpolated edge shades.
+- PASS: rebuilt `core-release` and reran `ctest --test-dir build/core-release
+  -R phase-render --output-on-failure` with the final 8x atlas. This checks
+  visible printable ASCII, measured bounds, centered text, stable digit widths,
+  panel label fit and intermediate VGA coverage shades.
+- PASS: `build.bat --target all` with the final generated assets; Windows x86,
+  Windows x64, DOS32 and web Release builds complete. Final log:
+  `build/font-preview/build-all.log`.
+- PASS: built the explicit, unpackaged `fontnativetest` target in
+  `windows-x64-release` and ran it with `assets build/font-preview`. The actual
+  desktop renderer draws its alpha texture onto SDL software surfaces at
+  320x200 and 1280x800. This opens no window and uses no real save files.
+- PASS: visually inspected native 4x ready/help frames and indexed DOS ready
+  frames. Native serif curves remain detailed; DOS headings and small text
+  use area-filtered coverage. Text fits existing panels and the full indexed
+  palette remains below 256 entries (253).
+- Previews: `build/font-preview/font-ready-native-4x.png`,
+  `font-help-native-4x.png`, `ready.png`, `help.png` and `alphabet.png`.
+- NOT RUN: interactive Windows, DOSBox or browser acceptance, physical DOS
+  hardware and performance benchmarking. Offscreen SDL execution validates
+  the desktop font draw path, not a particular GPU or physical display.
+
+### Text panel padding follow-up
+
+Ready-panel labels (including NO RECORD YET/BEST) and all F1 manual labels
+move up four logical pixels. The top map label moves up three pixels. Panel
+geometry and text metrics remain unchanged.
+
+- PASS: affected renderer test (`phase-render`) after rebuilding core-release.
+- PASS: Windows x86/x64, DOS32 and web Release builds.
+- Native offscreen fixtures cover ready with/without a personal record and
+  the F1 manual at 1x and 4x display scales.
+
+### Compact map caption and collision advice
+
+The map caption uses an 80% glyph scale at y=16, centering its visible capital
+letters between the clock and the y=26 header divider. DOS receives a separate
+area-filtered 0.8x coverage cache from the 8x source; Windows/web use fractional
+atlas scaling. Collision advice is shortened to SLOW DOWN BEFORE HARD TURNS
+to retain the existing font size with horizontal padding.
+
+Native fixtures include the Ellipse map caption and an actual ring-impact
+state at 1x/4x. Layout checks cover the shorter advice and compact metrics.
+The DJGPP rounding path uses floor(x+0.5), avoiding its missing std::round
+wrapper.
+
+- PASS: final phase-render suite, native offscreen caption/collision fixtures
+  and all four Release builds (Windows x86/x64, DOS32, web).
+- PASS: visually inspected native Ellipse caption/collision and indexed DOS
+  ready frames; caption spacing and collision advice stay inside the panels.

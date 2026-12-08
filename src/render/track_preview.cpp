@@ -132,14 +132,14 @@ const std::vector<std::uint8_t>& TrackPreview::render(unsigned level,const Mesh&
     return pixels_;
 }
 
-void TrackPreview::drawIndexed(Canvas& canvas,unsigned level,const Mesh& mesh,double period,double seconds) {
+void TrackPreview::drawIndexed(Canvas& canvas,unsigned level,const Mesh& mesh,double period,double seconds,int originX,int originY) {
     constexpr int w=36,h=24;
     const auto& pixels=render(level,mesh,period,seconds,w,h);
     for (int y=0;y<h;++y) for (int x=0;x<w;++x) {
         const int offset=(y*w+x)*4;
         const bool background=pixels[offset]==10 && pixels[offset+1]==14 && pixels[offset+2]==30;
         const int shade=std::clamp((static_cast<int>(pixels[offset])-16)*31/239,0,31);
-        canvas.rect(142+x,88+y,1,1,background ? Panel : static_cast<Color>(PreviewRed+shade));
+        canvas.rect(originX+x,originY+y,1,1,background ? Panel : static_cast<Color>(PreviewRed+shade));
     }
 }
 }

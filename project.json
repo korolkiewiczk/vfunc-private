@@ -130,9 +130,35 @@
     {
       "source": "assets/FINAL.TXT",
       "destination": "FINAL.TXT"
+    },
+    {
+      "source": "assets/fonts/GUST-FONT-LICENSE.txt",
+      "destination": "GUSTLIC.TXT"
+    },
+    {
+      "source": "assets/fonts/LPPL-1.3c.txt",
+      "destination": "LPPL.TXT"
+    },
+    {
+      "source": "assets/fonts/README.txt",
+      "destination": "FONTINFO.TXT"
     }
   ],
   "windowsX86Minimum": "Windows XP SP3, SSE2 (runtime unverified)",
   "windowsX64Minimum": "Windows 10 x64",
-  "webPort": 8004
+  "webPort": 8004,
+  "webAssets": [
+    {
+      "source": "assets/fonts/GUST-FONT-LICENSE.txt",
+      "destination": "GUSTLIC.TXT"
+    },
+    {
+      "source": "assets/fonts/LPPL-1.3c.txt",
+      "destination": "LPPL.TXT"
+    },
+    {
+      "source": "assets/fonts/README.txt",
+      "destination": "FONTINFO.TXT"
+    }
+  ]
 }

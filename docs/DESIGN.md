@@ -51,3 +51,32 @@ See [Thirty-course campaign](CAMPAIGN30.md) for the equation catalog, time ancho
 ## Player features
 
 Requested changes add session-stable randomized layouts, speed-weighted scoring, parametric 3D medal figures, personal records, first-map flight school and persistent settings. These extend Phase Runner; the original visualizer and its frozen assets remain unchanged. See README for the current rules and storage locations.
+
+## Bitmap typography
+
+| Previous feature | Current equivalent | Deviation and reason | Evidence |
+|---|---|---|---|
+| Handwritten 5x7 uppercase bitmap font | Phase TeX Atlas, derived offline from Latin Modern Roman 7 Bold | Requested LaTeX-style typography; revised to at least 4x glyph resolution after the first low-resolution attempt | Alpha atlas, filtered DOS coverage and native/indexed renderer fixtures |
+
+The source face is rasterized directly at 72 px, eight times the logical 9 px
+size in both axes. `assets/fonts/phase-tex-atlas.png` holds 95 printable ASCII
+glyphs in a 1600x552 grayscale alpha atlas with transparent gutters. The
+committed headers embed its pixels and metrics, so game builds and runtime
+need neither a font engine nor external font files. Proportional spacing and
+tabular digit advances retain the existing panel dimensions.
+
+Windows and web queue textured glyphs over panel geometry, drawing the alpha
+atlas with linear filtering at the actual viewport scale. A 4x window filters
+the 8x source for body text; headings at twice the logical size use the source
+at its native resolution. Font texture upload happens once per renderer.
+
+DOS retains its 320x200 indexed surface. Offline area filtering produces
+coverage maps at logical 0.8x, 1x and 2x, including proper filtered headings, avoiding
+per-frame resampling. Six text colors each receive three intermediate shades
+against the HUD panel background, keeping the complete VGA palette at 253
+entries. This replaces hard thresholded pixel outlines with five coverage
+levels including transparent and opaque. The high-resolution alpha atlas is
+excluded from the DOS executable.
+
+Regenerate with `python tools/generate_tex_font.py`, using Pillow 12.3.0 /
+FreeType 2.14.3. The original OTF and licenses are in `assets/fonts/`.

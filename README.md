@@ -154,3 +154,9 @@ ship at the bottom center. The tunnel rotates around the player; HUD and result
 panels stay upright. This is a presentation option: collision angles, controls,
 random layouts, scores and timing are unchanged. `follow_camera` is saved in
 `CONFIG.CFG` (or browser local storage); missing values use the fixed camera.
+
+The UI uses Phase TeX Atlas, derived from Latin Modern Roman (the Computer
+Modern family used by TeX/LaTeX). Glyphs are rasterized at 8x resolution with
+alpha coverage. Windows/web draw the detailed atlas at the display scale; DOS
+uses area-filtered glyphs in its native indexed 320x200 buffer. Font assets,
+licenses and offline regeneration instructions are in `assets/fonts/`.

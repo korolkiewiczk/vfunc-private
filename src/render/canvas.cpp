@@ -1,4 +1,5 @@
 #include "render/canvas.h"
+#include "render/tex_font.h"
 
 #include <algorithm>
 #include <cmath>
@@ -6,39 +7,6 @@
 
 namespace phase {
 namespace {
-
-using Glyph = std::array<std::uint8_t, 7>;
-constexpr Glyph letters[] = {
-    {14,17,17,31,17,17,17}, {30,17,17,30,17,17,30}, {14,17,16,16,16,17,14},
-    {30,17,17,17,17,17,30}, {31,16,16,30,16,16,31}, {31,16,16,30,16,16,16},
-    {14,17,16,23,17,17,15}, {17,17,17,31,17,17,17}, {31,4,4,4,4,4,31},
-    {7,2,2,2,2,18,12}, {17,18,20,24,20,18,17}, {16,16,16,16,16,16,31},
-    {17,27,21,21,17,17,17}, {17,25,21,19,17,17,17}, {14,17,17,17,17,17,14},
-    {30,17,17,30,16,16,16}, {14,17,17,17,21,18,13}, {30,17,17,30,20,18,17},
-    {15,16,16,14,1,1,30}, {31,4,4,4,4,4,4}, {17,17,17,17,17,17,14},
-    {17,17,17,17,17,10,4}, {17,17,17,21,21,21,10}, {17,17,10,4,10,17,17},
-    {17,17,10,4,4,4,4}, {31,1,2,4,8,16,31}
-};
-constexpr Glyph digits[] = {
-    {14,17,19,21,25,17,14}, {4,12,4,4,4,4,14}, {14,17,1,2,4,8,31},
-    {30,1,1,14,1,1,30}, {2,6,10,18,31,2,2}, {31,16,16,30,1,1,30},
-    {14,16,16,30,17,17,14}, {31,1,2,4,8,8,8}, {14,17,17,14,17,17,14},
-    {14,17,17,15,1,1,14}
-};
-
-Glyph glyph(char ch) {
-    if (ch >= 'A' && ch <= 'Z') return letters[ch - 'A'];
-    if (ch >= '0' && ch <= '9') return digits[ch - '0'];
-    switch (ch) {
-    case '%': return {17,18,2,4,8,9,17};
-    case '/': return {1,1,2,4,8,16,16};
-    case '-': return {0,0,0,31,0,0,0};
-    case '+': return {0,4,4,31,4,4,0};
-    case '.': return {0,0,0,0,0,6,6};
-    case ':': return {0,6,6,0,6,6,0};
-    default: return {};
-    }
-}
 
 float xAt(Point a, Point b, float y) {
     return a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y);
@@ -60,21 +28,44 @@ void Canvas::line(Point a, Point b, float thickness, Color color) {
          {b.x - offset.x, b.y - offset.y}, {a.x - offset.x, a.y - offset.y}, color);
 }
 
-void Canvas::text(int x, int y, std::string_view value, Color color, int scale) {
-    for (char ch : value) {
-        const auto shape = glyph(ch);
-        for (int row = 0; row < 7; ++row) {
-            for (int col = 0; col < 5; ++col) {
-                if (shape[row] & (16 >> col))
-                    rect(x + scale * col, y + scale * row, scale, scale, color);
+int Canvas::textWidth(std::string_view value, float scale) {
+    if (value.empty() || scale <= 0) return 0;
+    int advance = 0, right = 0;
+    for (unsigned char ch : value) {
+        const auto& shape = texfont::glyph(ch);
+        right = advance + shape.width;
+        advance += shape.advance;
+    }
+    return static_cast<int>(std::ceil(right * scale));
+}
+
+void Canvas::text(int x, int y, std::string_view value, Color color, float scale) {
+    if (scale <= 0) return;
+    const bool compact=scale<1;
+    const int rasterScale=scale==2 ? 2 : 1;
+    const int pixelScale=compact || scale==2 ? 1 : static_cast<int>(scale);
+    float pen=static_cast<float>(x);
+    const auto ramp=std::find(fontColors.begin(),fontColors.end(),color);
+    for (unsigned char ch : value) {
+        const auto& shape=texfont::glyph(ch);
+        const auto* coverage=texfont::coverage+(compact ? shape.compact : rasterScale==2 ? shape.large : shape.small);
+        const int rows=compact ? 9 : texfont::height*rasterScale;
+        const int columns=compact ? (shape.width*4+4)/5 : shape.width*rasterScale;
+        for (int row=0;row<rows;++row) {
+            for (int col=0;col<columns;++col) {
+                const unsigned alpha=*coverage++;
+                if (!alpha) continue;
+                const Color shade=alpha==4 || ramp==fontColors.end() ? color :
+                    static_cast<Color>(FontShade+(ramp-fontColors.begin())*3+alpha-1);
+                rect(static_cast<int>(std::floor(pen+.5f))+col*pixelScale,y+row*pixelScale,pixelScale,pixelScale,shade);
             }
         }
-        x += 6 * scale;
+        pen+=shape.advance*scale;
     }
 }
 
-void Canvas::centered(int y, std::string_view value, Color color, int scale) {
-    text((width - (static_cast<int>(value.size()) * 6 - 1) * scale) / 2, y, value, color, scale);
+void Canvas::centered(int y, std::string_view value, Color color, float scale) {
+    text((width - textWidth(value, scale)) / 2, y, value, color, scale);
 }
 
 void IndexedCanvas::rect(int x, int y, int w, int h, Color color) {
